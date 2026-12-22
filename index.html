@@ -1,0 +1,2553 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiSaji — Portal UMKM DINPMP2KUKM Kabupaten Bangka</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] },
+          colors: {
+            maroon: '#991B1B',
+            maroonDark: '#7F1D1D',
+            emeraldBangka: '#15803D',
+            gold: '#EAB308',
+            goldHover: '#CA8A04',
+            cream: '#FAF8F5',
+            ink: '#1C1917',
+            muted: '#57534E'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background-color: #FAF8F5; color: #1C1917; }
+    .hero-surface { background-color: #FFFFFF; }
+    .nav-active { color: #991B1B; font-weight: 700; position: relative; }
+    .nav-active::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -6px;
+      height: 2.5px; background: #991B1B; border-radius: 999px;
+    }
+    .bottom-active { color: #991B1B; font-weight: 700; }
+    .card-hover { transition: transform .2s ease, box-shadow .2s ease; }
+    .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(28, 25, 23, 0.08); }
+    #umkm-map { height: 470px; width: 100%; border-radius: 1rem; z-index: 1; }
+    #reg-map { height: 240px; width: 100%; border-radius: 0.75rem; z-index: 1; }
+    .leaflet-popup-content-wrapper { border-radius: 14px; }
+    .toast-enter { animation: slideUp .25s ease-out; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @media print {
+      header, footer, nav, .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased pb-20 md:pb-0">
+
+  <!-- Garis aksen atas merah marun -->
+  <div class="h-1 w-full bg-gradient-to-r from-maroon via-gold to-emeraldBangka no-print"></div>
+
+  <!-- HEADER / NAVIGASI -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-stone-200/80 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[68px] flex items-center justify-between gap-3">
+      <!-- Logo Instansi (Kab. Bangka & DINPMP2KUKM) + Logo SiSaji -->
+      <button onclick="switchView('beranda')" class="flex items-center gap-2 sm:gap-3 text-left shrink-0 focus:outline-none">
+        <div class="flex items-center gap-1.5 sm:gap-2.5 pr-2.5 sm:pr-3.5 border-r border-stone-200">
+          <img class="logo-kab-bangka h-8 sm:h-10 w-auto object-contain" alt="Logo Kabupaten Bangka" />
+          <img class="logo-dinpmp2kukm h-6 sm:h-8 w-auto object-contain" alt="Logo DINPMP2KUKM Bangka" />
+        </div>
+        <div class="flex items-center gap-2">
+          <svg class="w-7 h-7 sm:w-8 sm:h-8 shrink-0" viewBox="0 0 48 48" fill="none" aria-label="Logo SiSaji">
+            <path d="M24 6C21.5 9.2 21.5 11.8 24 14C26.5 11.8 26.5 9.2 24 6Z" fill="#15803D"/>
+            <circle cx="24" cy="14" r="2.2" fill="#15803D"/>
+            <path d="M7 33C7 22.5 14.6 15 24 15C33.4 15 41 22.5 41 33H7Z" fill="#991B1B"/>
+            <path d="M9.5 29.5C15 26 33 26 38.5 29.5" stroke="#EAB308" stroke-width="2.4" stroke-linecap="round"/>
+            <rect x="5" y="34.5" width="38" height="4.5" rx="2.25" fill="#EAB308"/>
+          </svg>
+          <div class="leading-tight">
+            <div class="text-lg sm:text-xl tracking-tight">
+              <span class="font-semibold text-maroon">Si</span><span class="font-extrabold text-maroonDark">Saji</span>
+            </div>
+            <div class="hidden sm:block text-[10px] font-semibold uppercase tracking-widest text-muted">UMKM Kab. Bangka</div>
+          </div>
+        </div>
+      </button>
+
+      <!-- Menu Desktop (5 Menu Utama) -->
+      <nav class="hidden md:flex items-center gap-6 lg:gap-7 text-sm font-medium text-muted">
+        <button data-nav="beranda" onclick="switchView('beranda')" class="nav-btn nav-active hover:text-maroon">Beranda</button>
+        <button data-nav="katalog" onclick="switchView('katalog')" class="nav-btn hover:text-maroon">Katalog</button>
+        <button data-nav="peta" onclick="switchView('peta')" class="nav-btn hover:text-maroon">Peta</button>
+        <button data-nav="izin" onclick="switchView('izin')" class="nav-btn hover:text-maroon">Cek Izin</button>
+        <button data-nav="daftar" onclick="switchView('daftar')" class="nav-btn hover:text-maroon">Daftar</button>
+      </nav>
+
+      <!-- Status Mode & Akses Admin -->
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="mode-badge" class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-200">
+          Memuat...
+        </span>
+        <button onclick="switchView('admin')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-stone-300 text-ink hover:border-maroon hover:text-maroon transition">
+          Admin
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ===================== VIEW: BERANDA ===================== -->
+    <section id="view-beranda" class="view-section">
+      <!-- Hero Putih Bersih -->
+      <div class="hero-surface border-b border-stone-200/70 overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-6 relative z-10">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-maroon text-white text-[11px] sm:text-xs font-semibold mb-5 shadow-sm">
+              <span class="w-1.5 h-1.5 rounded-full bg-gold"></span>
+              DINPMP2KUKM KABUPATEN BANGKA • Salam Sepintu Sedulang
+            </div>
+            <div class="text-4xl sm:text-5xl tracking-tight leading-none">
+              <span class="font-semibold text-maroon">Si</span><span class="font-extrabold text-maroonDark">Saji</span>
+            </div>
+            <p class="text-xs sm:text-sm text-muted font-medium mt-1.5 mb-5">Sentra Informasi & Sajian Usaha Bangka Terintegrasi</p>
+
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-ink leading-[1.15] tracking-tight">
+              Temukan Produk UMKM Unggulan dari Seluruh Penjuru Bangka
+            </h1>
+            <p class="mt-3 text-base sm:text-lg font-bold italic text-emeraldBangka">
+              Sepintu Legalitas, Sedulang Kemajuan
+            </p>
+            <p class="mt-3 text-sm sm:text-base text-muted leading-relaxed max-w-xl">
+              Portal resmi pembinaan dan etalase produk UMKM terverifikasi NIB binaan DINPMP2KUKM Kabupaten Bangka. Hubungi dan pesan langsung melalui WhatsApp pelaku usaha.
+            </p>
+
+            <!-- Kolom Pencarian Besar -->
+            <form onsubmit="handleHeroSearch(event)" class="mt-6 flex items-center bg-white border border-stone-300 rounded-xl p-1.5 shadow-sm max-w-xl focus-within:border-maroon focus-within:ring-2 focus-within:ring-maroon/10">
+              <svg class="w-5 h-5 text-stone-400 ml-2.5 mr-2 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35" stroke-linecap="round"/>
+              </svg>
+              <input id="hero-search-input" type="text" placeholder="Cari kemplang, kerajinan, kuliner, katering rapat, atau kecamatan..."
+                class="w-full text-sm bg-transparent py-2 pr-2 focus:outline-none text-ink placeholder:text-stone-400" />
+              <button type="submit" class="px-5 py-2 rounded-lg bg-gold hover:bg-goldHover text-ink text-sm font-bold shrink-0 transition">
+                Cari
+              </button>
+            </form>
+
+            <!-- 2 Tombol CTA -->
+            <div class="mt-5 flex flex-wrap gap-3">
+              <button onclick="switchView('katalog')" class="px-6 py-3 rounded-xl bg-gold hover:bg-goldHover text-ink font-bold text-sm shadow-sm transition">
+                Jelajahi Produk
+              </button>
+              <button onclick="openDaftarTab('form')" class="px-6 py-3 rounded-xl bg-white border-2 border-maroon text-maroon hover:bg-red-50 font-bold text-sm transition">
+                Daftarkan Usaha Anda
+              </button>
+            </div>
+
+            <!-- 4 Micro-info Pills -->
+            <div class="mt-6 flex flex-wrap gap-2 text-xs font-medium text-muted">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-50 border border-stone-200"><span class="text-emeraldBangka font-bold">✓</span> Terverifikasi NIB</span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-50 border border-stone-200"><span class="text-emeraldBangka font-bold">✓</span> Binaan DINPMP2KUKM</span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-50 border border-stone-200"><span class="text-emeraldBangka font-bold">✓</span> 8 Kecamatan</span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-50 border border-stone-200"><span class="text-emeraldBangka font-bold">✓</span> Pesan via WhatsApp</span>
+            </div>
+          </div>
+
+          <!-- Kolom Kanan: Ilustrasi Tudung Saji -->
+          <div class="lg:col-span-6 flex items-center justify-center relative">
+            <img id="hero-img" src="https://drive.google.com/thumbnail?id=1D9ZsbYNwl4o0_WYGWsZXw79dfB5A7Y8d&sz=w1200" alt="Ilustrasi tudung saji khas Kabupaten Bangka"
+              onerror="this.classList.add('hidden'); document.getElementById('hero-svg-fallback').classList.remove('hidden');"
+              class="w-full max-w-2xl h-auto object-contain rounded-2xl" />
+
+            <!-- Ilustrasi SVG cadangan apabila gambar Drive gagal dimuat -->
+            <div id="hero-svg-fallback" class="hidden w-full max-w-xl">
+              <svg viewBox="0 0 600 420" class="w-full h-auto" aria-label="Ilustrasi Tudung Saji Khas Bangka">
+                <defs>
+                  <radialGradient id="wcBlue" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.55"/>
+                    <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+                  </radialGradient>
+                  <radialGradient id="wcGold" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#fde68a" stop-opacity="0.5"/>
+                    <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+                  </radialGradient>
+                </defs>
+                <ellipse cx="290" cy="240" rx="220" ry="150" fill="url(#wcBlue)"/>
+                <ellipse cx="440" cy="140" rx="140" ry="110" fill="url(#wcGold)"/>
+                <path d="M235 350 L165 200 L285 265 Z" fill="#d6be9c" opacity="0.88"/>
+                <path d="M235 350 L195 190 L225 182 L265 290 Z" fill="#c7ab84" opacity="0.9"/>
+                <path d="M295 190 L250 75 L355 155 Z" fill="#d6be9c" opacity="0.8"/>
+                <g transform="translate(275,275)">
+                  <circle r="86" fill="#991B1B" stroke="#C59B6D" stroke-width="4"/>
+                  <polygon points="0,-82 20,-22 82,0 22,20 0,82 -20,22 -82,0 -22,-20" fill="#15803D"/>
+                  <polygon points="0,-82 14,-14 0,0 -14,-14" fill="#EAB308"/>
+                  <polygon points="0,82 14,14 0,0 -14,14" fill="#EAB308"/>
+                  <polygon points="82,0 14,14 0,0 14,-14" fill="#EAB308"/>
+                  <polygon points="-82,0 -14,14 0,0 -14,-14" fill="#EAB308"/>
+                  <circle r="11" fill="#15803D"/><circle r="5" fill="#EAB308"/>
+                </g>
+                <g transform="translate(425,145)">
+                  <circle r="76" fill="#991B1B" stroke="#C59B6D" stroke-width="4"/>
+                  <polygon points="0,-72 18,-18 72,0 18,18 0,72 -18,18 -72,0 -18,-18" fill="#EAB308"/>
+                  <polygon points="0,-72 12,-12 0,0 -12,-12" fill="#15803D"/>
+                  <polygon points="0,72 12,12 0,0 -12,12" fill="#15803D"/>
+                  <polygon points="72,0 12,12 0,0 12,-12" fill="#15803D"/>
+                  <polygon points="-72,0 -12,12 0,0 -12,-12" fill="#15803D"/>
+                  <circle r="9" fill="#991B1B"/><circle r="4" fill="#EAB308"/>
+                </g>
+                <g transform="translate(455,285)">
+                  <circle r="68" fill="#991B1B" stroke="#C59B6D" stroke-width="3.5"/>
+                  <polygon points="0,-64 16,-16 64,0 16,16 0,64 -16,16 -64,0 -16,-16" fill="#15803D"/>
+                  <polygon points="0,-64 10,-10 0,0 -10,-10" fill="#EAB308"/>
+                  <polygon points="64,0 10,10 0,0 10,-10" fill="#EAB308"/>
+                  <circle r="8" fill="#EAB308"/>
+                </g>
+                <g transform="translate(362,218)"><circle r="30" fill="#15803D" stroke="#C59B6D" stroke-width="2.5"/><circle r="11" fill="#EAB308"/><circle r="5" fill="#991B1B"/></g>
+                <g transform="translate(402,210)"><circle r="24" fill="#EAB308" stroke="#C59B6D" stroke-width="2"/><circle r="9" fill="#991B1B"/><circle r="4" fill="#15803D"/></g>
+                <g transform="translate(505,212)"><circle r="22" fill="#1D4ED8" stroke="#C59B6D" stroke-width="2"/><circle r="8" fill="#EAB308"/></g>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Strip Statistik Dinamis -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-5 relative z-20">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5">
+          <div class="text-center md:border-r md:border-stone-100">
+            <div id="stat-total-tayang" class="text-2xl sm:text-3xl font-extrabold text-maroon">0</div>
+            <div class="text-xs text-muted font-medium mt-0.5">UMKM Binaan Tayang</div>
+          </div>
+          <div class="text-center md:border-r md:border-stone-100">
+            <div id="stat-total-halal" class="text-2xl sm:text-3xl font-extrabold text-emeraldBangka">0</div>
+            <div class="text-xs text-muted font-medium mt-0.5">Bersertifikat Halal</div>
+          </div>
+          <div class="text-center md:border-r md:border-stone-100">
+            <div id="stat-total-opd" class="text-2xl sm:text-3xl font-extrabold text-amber-600">0</div>
+            <div class="text-xs text-muted font-medium mt-0.5">Siap Pasok OPD & Mitra</div>
+          </div>
+          <div class="text-center">
+            <div id="stat-total-kec" class="text-2xl sm:text-3xl font-extrabold text-ink">0</div>
+            <div class="text-xs text-muted font-medium mt-0.5">Kecamatan Terjangkau</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Kartu Kanal Tematik -->
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-maroon">Pasar Produk Lokal</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-ink mt-1">Jelajahi Kanal UMKM SiSaji</h2>
+          </div>
+          <button onclick="switchView('katalog')" class="text-sm font-bold text-maroon hover:underline text-left sm:text-right">
+            Lihat seluruh katalog →
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div onclick="openKanal('Kuliner')" class="cursor-pointer card-hover rounded-2xl overflow-hidden bg-white border border-stone-200 flex flex-col">
+            <div class="h-36 bg-gradient-to-br from-maroon to-red-700 p-5 flex flex-col justify-between text-white relative">
+              <span class="self-start text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/20">Kuliner</span>
+              <div class="text-lg font-extrabold leading-snug">Etalase Kuliner & Oleh-Oleh</div>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between">
+              <p class="text-xs text-muted leading-relaxed">Kemplang, otak-otak, kopi lada, kue tradisional, dan camilan khas Kabupaten Bangka.</p>
+              <span class="mt-4 text-xs font-bold text-maroon">Lihat Selengkapnya →</span>
+            </div>
+          </div>
+          <div onclick="openKanal('Produk Halal')" class="cursor-pointer card-hover rounded-2xl overflow-hidden bg-white border border-stone-200 flex flex-col">
+            <div class="h-36 bg-gradient-to-br from-emeraldBangka to-emerald-600 p-5 flex flex-col justify-between text-white relative">
+              <span class="self-start text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/20">Tersertifikasi</span>
+              <div class="text-lg font-extrabold leading-snug">Pasar Halal & Higienis</div>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between">
+              <p class="text-xs text-muted leading-relaxed">Produk olahan binaan yang telah mengantongi sertifikasi Halal, PIRT, atau standar higienis.</p>
+              <span class="mt-4 text-xs font-bold text-emeraldBangka">Lihat Selengkapnya →</span>
+            </div>
+          </div>
+          <div onclick="openKanal('Siap Konsumsi OPD')" class="cursor-pointer card-hover rounded-2xl overflow-hidden bg-white border border-stone-200 flex flex-col">
+            <div class="h-36 bg-gradient-to-br from-amber-500 to-yellow-500 p-5 flex flex-col justify-between text-ink relative">
+              <span class="self-start text-[11px] font-bold px-2.5 py-1 rounded-full bg-ink/10">Kemitraan</span>
+              <div class="text-lg font-extrabold leading-snug">Siap Pasok OPD & Mitra</div>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between">
+              <p class="text-xs text-muted leading-relaxed">UMKM berkapasitas partai besar untuk konsumsi rapat OPD, suvenir kegiatan, hotel, dan investor.</p>
+              <span class="mt-4 text-xs font-bold text-amber-700">Lihat Selengkapnya →</span>
+            </div>
+          </div>
+          <div onclick="switchView('peta')" class="cursor-pointer card-hover rounded-2xl overflow-hidden bg-white border border-stone-200 flex flex-col">
+            <div class="h-36 bg-gradient-to-br from-sky-800 to-cyan-700 p-5 flex flex-col justify-between text-white relative">
+              <span class="self-start text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/20">Spasial</span>
+              <div class="text-lg font-extrabold leading-snug">Peta Sebaran UMKM</div>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between">
+              <p class="text-xs text-muted leading-relaxed">Cari gerai produk lokal terdekat di 8 kecamatan dengan perlindungan privasi usaha rumahan.</p>
+              <span class="mt-4 text-xs font-bold text-sky-800">Buka Peta Interaktif →</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Produk Unggulan -->
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+        <div class="flex items-end justify-between mb-6">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-emeraldBangka">Pilihan Binaan</p>
+            <h2 class="text-2xl font-extrabold text-ink mt-1">Produk UMKM Terbaru</h2>
+          </div>
+          <button onclick="switchView('katalog')" class="text-sm font-bold text-maroon hover:underline">Semua Produk →</button>
+        </div>
+        <div id="featured-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- Blok Layanan Pembinaan & Ekosistem -->
+      <section class="bg-white border-y border-stone-200/80 py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="mb-7">
+            <p class="text-xs font-bold uppercase tracking-widest text-maroon">Ekosistem Terpadu</p>
+            <h2 class="text-2xl font-extrabold text-ink mt-1">Layanan Pembinaan & Rujukan Dinas</h2>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div onclick="switchView('izin')" class="cursor-pointer card-hover p-5 rounded-2xl bg-cream border border-stone-200">
+              <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emeraldBangka flex items-center justify-center font-extrabold text-lg mb-4">✓</div>
+              <h3 class="font-bold text-ink">Cek Kesiapan Izin</h3>
+              <p class="text-xs text-muted mt-1.5 leading-relaxed">Kuesioner mandiri untuk mengetahui izin/sertifikat yang dibutuhkan (NIB, Halal, PIRT, BPOM, HAKI).</p>
+              <span class="inline-block mt-4 text-xs font-bold text-emeraldBangka">Mulai Cek →</span>
+            </div>
+            <div onclick="openDaftarTab('status')" class="cursor-pointer card-hover p-5 rounded-2xl bg-cream border border-stone-200">
+              <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-extrabold text-lg mb-4">↺</div>
+              <h3 class="font-bold text-ink">Lacak Status Kurasi</h3>
+              <p class="text-xs text-muted mt-1.5 leading-relaxed">Masukkan kode tiket pendaftaran Anda untuk memantau status verifikasi atau catatan revisi admin.</p>
+              <span class="inline-block mt-4 text-xs font-bold text-amber-700">Cek Tiket →</span>
+            </div>
+            <div class="p-5 rounded-2xl bg-cream border border-stone-200">
+              <div class="w-11 h-11 rounded-xl bg-red-100 text-maroon flex items-center justify-center font-extrabold text-lg mb-4">🏛</div>
+              <h3 class="font-bold text-ink">Klinik & MPP Bangka</h3>
+              <p class="text-xs text-muted mt-1.5 leading-relaxed">Pendampingan langsung penerbitan NIB & sertifikasi di Mal Pelayanan Publik, Jl. Pemuda, Sungailiat.</p>
+              <span class="inline-block mt-4 text-xs font-semibold text-muted">Modul jadwal hadir di Tahap 2</span>
+            </div>
+            <a href="https://sipendata.dinpmp2kukm.bangka.go.id" target="_blank" rel="noopener" class="card-hover p-5 rounded-2xl bg-cream border border-stone-200 block">
+              <div class="w-11 h-11 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center font-extrabold text-lg mb-4">◔</div>
+              <h3 class="font-bold text-ink">Portal SIPENDATA</h3>
+              <p class="text-xs text-muted mt-1.5 leading-relaxed">Data makro realisasi investasi, ekosistem usaha, dan kepatuhan LKPM Kabupaten Bangka.</p>
+              <span class="inline-block mt-4 text-xs font-bold text-sky-800">Kunjungi SIPENDATA ↗</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pita Infografis Alur (Merah Marun) -->
+      <section class="bg-maroon text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center max-w-2xl mx-auto mb-8">
+            <span class="text-xs font-bold uppercase tracking-widest text-gold">Infografis Alur Bergabung</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold mt-1">Empat Langkah UMKM Naik Kelas</h2>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="p-5 rounded-2xl bg-white/10 border border-white/15">
+              <div class="w-9 h-9 rounded-full bg-gold text-ink font-extrabold flex items-center justify-center mb-3">1</div>
+              <h3 class="font-bold">Daftar Online</h3>
+              <p class="text-xs text-red-100 mt-1.5 leading-relaxed">Isi NIB 13 digit, profil produk, nomor WhatsApp, lokasi usaha, dan unggah hingga 3 foto produk.</p>
+            </div>
+            <div class="p-5 rounded-2xl bg-white/10 border border-white/15">
+              <div class="w-9 h-9 rounded-full bg-gold text-ink font-extrabold flex items-center justify-center mb-3">2</div>
+              <h3 class="font-bold">Kurasi Bidang KUKM</h3>
+              <p class="text-xs text-red-100 mt-1.5 leading-relaxed">Tim memeriksa keabsahan NIB, kualitas visual produk, serta menetapkan kelas dan label usaha.</p>
+            </div>
+            <div class="p-5 rounded-2xl bg-white/10 border border-white/15">
+              <div class="w-9 h-9 rounded-full bg-gold text-ink font-extrabold flex items-center justify-center mb-3">3</div>
+              <h3 class="font-bold">Tayang di Etalase & Peta</h3>
+              <p class="text-xs text-red-100 mt-1.5 leading-relaxed">Produk tampil publik di katalog terverifikasi dan peta sebaran 8 kecamatan (privasi aman).</p>
+            </div>
+            <div class="p-5 rounded-2xl bg-white/10 border border-white/15">
+              <div class="w-9 h-9 rounded-full bg-gold text-ink font-extrabold flex items-center justify-center mb-3">4</div>
+              <h3 class="font-bold">Pesan WA & Siap Mitra</h3>
+              <p class="text-xs text-red-100 mt-1.5 leading-relaxed">Pembeli, OPD, hingga calon investor menghubungi langsung via WhatsApp tanpa potongan komisi.</p>
+            </div>
+          </div>
+          <div class="text-center mt-8">
+            <button onclick="openDaftarTab('form')" class="px-7 py-3 rounded-xl bg-gold hover:bg-goldHover text-ink font-bold text-sm shadow transition">
+              Daftarkan Usaha Anda Sekarang
+            </button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ===================== VIEW: KATALOG ===================== -->
+    <section id="view-katalog" class="view-section hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-widest text-maroon">Etalase Terverifikasi</p>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-ink mt-1">Katalog Produk UMKM Bangka</h1>
+        </div>
+        <button onclick="resetCatalogFilters()" class="self-start md:self-auto text-xs font-bold text-maroon hover:underline">Reset Filter</button>
+      </div>
+
+      <!-- Bar Filter -->
+      <div class="bg-white rounded-2xl border border-stone-200 p-4 mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 shadow-sm">
+        <input id="filter-search" oninput="renderCatalog()" type="text" placeholder="Cari produk / usaha..."
+          class="px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-maroon" />
+        <select id="filter-kecamatan" onchange="renderCatalog()" class="px-3.5 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:border-maroon">
+          <option value="">Semua Kecamatan</option>
+        </select>
+        <select id="filter-kategori" onchange="renderCatalog()" class="px-3.5 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:border-maroon">
+          <option value="">Semua Kategori</option>
+        </select>
+        <select id="filter-label" onchange="renderCatalog()" class="px-3.5 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:border-maroon">
+          <option value="">Semua Label Khusus</option>
+          <option>Produk Halal</option>
+          <option>Siap Konsumsi OPD</option>
+          <option>Oleh-Oleh Unggulan</option>
+        </select>
+        <select id="filter-kelas" onchange="renderCatalog()" class="px-3.5 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:border-maroon">
+          <option value="">Semua Kelas Usaha</option>
+          <option>Pemula</option>
+          <option>Berkembang</option>
+          <option>Siap Mitra</option>
+        </select>
+      </div>
+
+      <div id="catalog-count" class="text-xs font-semibold text-muted mb-4"></div>
+      <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ===================== VIEW: PETA SEBARAN ===================== -->
+    <section id="view-peta" class="view-section hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-widest text-sky-800">Pemetaan Lokal</p>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-ink mt-1">Peta Sebaran UMKM Kabupaten Bangka</h1>
+          <p class="text-xs text-muted mt-1">Gerai fisik menampilkan lokasi presisi; usaha rumahan menampilkan area umum kecamatan demi privasi.</p>
+        </div>
+        <a href="https://sipendata.dinpmp2kukm.bangka.go.id" target="_blank" rel="noopener"
+          class="text-xs font-bold text-sky-800 bg-sky-50 border border-sky-200 px-3 py-2 rounded-xl hover:bg-sky-100 shrink-0">
+          Lihat Peta Investasi Makro di SIPENDATA ↗
+        </a>
+      </div>
+
+      <!-- Filter Peta -->
+      <div class="bg-white rounded-2xl border border-stone-200 p-3.5 mb-5 flex flex-wrap gap-3 items-center shadow-sm">
+        <select id="map-filter-kecamatan" onchange="updateMapMarkers()" class="px-3 py-2 rounded-xl border border-stone-300 text-xs font-semibold bg-white">
+          <option value="">Semua Kecamatan</option>
+        </select>
+        <select id="map-filter-kategori" onchange="updateMapMarkers()" class="px-3 py-2 rounded-xl border border-stone-300 text-xs font-semibold bg-white">
+          <option value="">Semua Kategori</option>
+        </select>
+        <div class="flex items-center gap-3 text-[11px] font-semibold text-muted ml-auto">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-maroon border-2 border-white shadow"></span> Toko Fisik</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 border-2 border-dashed border-ink"></span> Area Umum Kecamatan</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-stone-200 p-2 shadow-sm">
+          <div id="umkm-map"></div>
+          <p id="map-fallback-msg" class="hidden text-center text-sm text-muted py-12">Peta membutuhkan koneksi internet untuk memuat tampilan wilayah. Silakan periksa daftar UMKM di samping.</p>
+        </div>
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-stone-200 p-4 shadow-sm flex flex-col max-h-[490px]">
+          <div class="text-xs font-bold text-ink uppercase tracking-wider mb-3 pb-2 border-b border-stone-100 flex justify-between">
+            <span>Daftar Titik Aktif</span>
+            <span id="map-list-count" class="text-maroon">0</span>
+          </div>
+          <div id="map-sidebar-list" class="space-y-2.5 overflow-y-auto pr-1 flex-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== VIEW: CEK KESIAPAN IZIN ===================== -->
+    <section id="view-izin" class="view-section hidden max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="mb-6">
+        <p class="text-xs font-bold uppercase tracking-widest text-emeraldBangka">Self-Assessment Mandiri</p>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-ink mt-1">Cek Kesiapan Izin Usaha Anda</h1>
+        <p class="text-sm text-muted mt-1">Jawab 4 pertanyaan singkat di bawah ini untuk melihat daftar rekomendasi legalitas umum sesuai jenis usaha Anda.</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-5">
+        <div>
+          <label class="block text-sm font-bold text-ink mb-2">1. Apa sektor utama usaha Anda?</label>
+          <select id="izin-sektor" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white">
+            <option value="pangan">Makanan / Minuman (Kuliner & Olahan Hasil Laut/Pertanian)</option>
+            <option value="kriya">Kerajinan / Kriya / Fesyen</option>
+            <option value="kosmetik">Herbal / Kosmetik / Obat Tradisional</option>
+            <option value="jasa">Jasa / Katering / Percetakan / Lainnya</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-ink mb-2">2. Khusus produk pangan, berapa lama daya simpannya?</label>
+          <select id="izin-simpan" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white">
+            <option value="pendek">Kurang dari 7 hari (siap saji / katering / otak-otak segar)</option>
+            <option value="panjang">Lebih dari 7 hari (kemplang kemasan, keripik, terasi, kopi, madu)</option>
+            <option value="nonpangan">Bukan produk pangan</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-ink mb-2">3. Legalitas apa saja yang SUDAH Anda miliki?</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-stone-200 cursor-pointer hover:bg-stone-50">
+              <input type="checkbox" id="izin-punya-nib" class="accent-emeraldBangka w-4 h-4" /> NIB (OSS)
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-stone-200 cursor-pointer hover:bg-stone-50">
+              <input type="checkbox" id="izin-punya-halal" class="accent-emeraldBangka w-4 h-4" /> Sertifikat Halal
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-stone-200 cursor-pointer hover:bg-stone-50">
+              <input type="checkbox" id="izin-punya-pirt" class="accent-emeraldBangka w-4 h-4" /> PIRT / BPOM
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-stone-200 cursor-pointer hover:bg-stone-50">
+              <input type="checkbox" id="izin-punya-haki" class="accent-emeraldBangka w-4 h-4" /> Merek (HAKI)
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-ink mb-2">4. Apa target pasar Anda dalam 6–12 bulan ke depan?</label>
+          <select id="izin-target" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white">
+            <option value="lokal">Penjualan langsung di sekitar kecamatan</option>
+            <option value="opd">Pasok konsumsi rapat OPD / instansi</option>
+            <option value="ritel">Masuk toko oleh-oleh, hotel, ritel modern, atau kemitraan investor</option>
+          </select>
+        </div>
+
+        <button onclick="evaluateIzin()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emeraldBangka hover:bg-emerald-800 text-white font-bold text-sm transition">
+          Lihat Rekomendasi Legalitas
+        </button>
+
+        <div id="izin-result" class="hidden pt-4 border-t border-stone-200 space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ===================== VIEW: DAFTAR & CEK STATUS ===================== -->
+    <section id="view-daftar" class="view-section hidden max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="mb-6">
+        <p class="text-xs font-bold uppercase tracking-widest text-maroon">Pintu Masuk Ekosistem</p>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-ink mt-1">Pendaftaran UMKM & Cek Status Tiket</h1>
+      </div>
+
+      <!-- Sub-tab -->
+      <div class="inline-flex bg-white border border-stone-200 rounded-xl p-1 mb-6 shadow-sm">
+        <button id="tab-btn-form" onclick="openDaftarTab('form')" class="px-5 py-2 rounded-lg text-sm font-bold bg-maroon text-white">Daftar Baru</button>
+        <button id="tab-btn-status" onclick="openDaftarTab('status')" class="px-5 py-2 rounded-lg text-sm font-bold text-muted">Cek Status Tiket</button>
+      </div>
+
+      <!-- Sub-tab Form -->
+      <div id="daftar-panel-form" class="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm">
+        <!-- Banner Mode Revisi Mandiri -->
+        <div id="revision-banner" class="hidden mb-5 p-4 rounded-xl bg-amber-50 border-2 border-amber-400 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-extrabold uppercase tracking-wider">Mode Revisi Mandiri</span>
+              <span id="rev-banner-id" class="text-sm font-extrabold text-ink"></span>
+            </div>
+            <button type="button" onclick="cancelRevisionMode()" class="text-xs font-bold text-maroon hover:underline">
+              ✕ Batal Revisi (Daftar Baru)
+            </button>
+          </div>
+          <p class="text-xs text-ink"><strong>Catatan Admin:</strong> <span id="rev-banner-note" class="text-maroon font-semibold"></span></p>
+          <p class="text-[11px] text-muted">Perbaiki bagian yang diminta di bawah ini lalu kirim ulang. Nomor tiket Anda tetap sama dan tidak membuat data ganda.</p>
+        </div>
+
+        <form id="form-daftar-umkm" onsubmit="handleDaftarSubmit(event)" class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1">NIB (13 Digit OSS-RBA) <span class="text-maroon">*</span></label>
+              <input id="reg-nib" required maxlength="13" inputmode="numeric" placeholder="Contoh: 1234567890123"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-maroon" />
+              <p id="reg-nib-lock-hint" class="hidden text-[10px] text-amber-800 font-semibold mt-1">NIB dikunci otomatis selama Mode Revisi sebagai verifikasi pemilik.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1">Nomor WhatsApp Aktif <span class="text-maroon">*</span></label>
+              <input id="reg-wa" required placeholder="Contoh: 081234567890"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-maroon" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1">Nama Usaha / Merek <span class="text-maroon">*</span></label>
+              <input id="reg-usaha" required maxlength="120" placeholder="Contoh: Kemplang Pesona Sungailiat"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-maroon" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1">Nama Pemilik (sesuai NIB) <span class="text-maroon">*</span></label>
+              <input id="reg-pemilik" required maxlength="120" placeholder="Nama lengkap pemilik"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-maroon" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1">Kecamatan <span class="text-maroon">*</span></label>
+              <select id="reg-kecamatan" required onchange="onKecamatanChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:border-maroon">
+                <option value="">-- Pilih Kecamatan --</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1">Kategori Usaha <span class="text-maroon">*</span></label>
+              <select id="reg-kategori" required class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:border-maroon">
+                <option value="">-- Pilih Kategori --</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-ink mb-1">Alamat Lengkap Usaha <span class="text-maroon">*</span></label>
+            <input id="reg-alamat" required maxlength="250" placeholder="Jl. ..., Desa/Kelurahan ..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-maroon" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1">Nama Produk Utama <span class="text-maroon">*</span></label>
+              <input id="reg-produk" required maxlength="120" placeholder="Contoh: Kemplang Ikan Tenggiri Panggang"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-maroon" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1">Kisaran Harga <span class="text-maroon">*</span></label>
+              <input id="reg-harga" required maxlength="80" placeholder="Contoh: Rp15.000 - Rp50.000"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-maroon" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-ink mb-1">Deskripsi Singkat Produk <span class="text-maroon">*</span></label>
+            <textarea id="reg-deskripsi" required maxlength="200" rows="2" oninput="document.getElementById('desc-counter').textContent = this.value.length + '/200'"
+              placeholder="Keunggulan produk, varian rasa, berat bersih..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-maroon"></textarea>
+            <div class="text-right text-[11px] text-muted" id="desc-counter">0/200</div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1.5">Legalitas Lanjutan yang Dimiliki</label>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 cursor-pointer"><input type="checkbox" name="reg-legal" value="Halal" class="accent-emeraldBangka"/> Halal</label>
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 cursor-pointer"><input type="checkbox" name="reg-legal" value="PIRT" class="accent-emeraldBangka"/> PIRT</label>
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 cursor-pointer"><input type="checkbox" name="reg-legal" value="BPOM" class="accent-emeraldBangka"/> BPOM</label>
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 cursor-pointer"><input type="checkbox" name="reg-legal" value="HAKI" class="accent-emeraldBangka"/> Merek/HAKI</label>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ink mb-1">Kapasitas Pasok (opsional)</label>
+              <input id="reg-kapasitas" maxlength="80" placeholder="Contoh: 150 box/hari (untuk konsumsi OPD/mitra)"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-maroon" />
+            </div>
+          </div>
+
+          <!-- Privasi Titik Peta, GPS, dan Peta Mini Pilih Titik -->
+          <div class="p-4 rounded-xl bg-cream border border-stone-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-xs font-bold text-ink">Lokasi di Peta & Privasi Alamat</label>
+              <button type="button" onclick="getGPSLocation()" class="px-3 py-1.5 rounded-lg bg-white border border-sky-300 text-sky-800 text-xs font-bold hover:bg-sky-50">
+                📍 Gunakan Lokasi GPS Saya
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-3 text-xs">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="reg-tipe-titik" value="UMUM_KECAMATAN" checked class="accent-maroon"/>
+                <span><strong>Area Umum Kecamatan</strong> (disarankan untuk usaha rumahan)</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="reg-tipe-titik" value="TOKO_FISIK" class="accent-maroon"/>
+                <span><strong>Toko / Gerai Fisik</strong> (tampilkan titik presisi)</span>
+              </label>
+            </div>
+            <p class="text-[11px] text-muted">
+              Tips: Tidak sedang di lokasi usaha? Cukup <strong>klik titik lokasi di peta mini di bawah</strong>, atau tempel koordinat dari Google Maps (contoh: <code>-1.8559, 106.1186</code>) ke kolom Latitude.
+            </p>
+            <div class="bg-white p-1.5 rounded-xl border border-stone-200">
+              <div id="reg-map"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <input id="reg-lat" oninput="handleCoordPasteOrInput()" placeholder="Latitude (bisa tempel dari Maps)" class="px-3 py-2 rounded-lg border border-stone-300 text-xs bg-white" />
+              <input id="reg-lng" oninput="syncRegMapFromInputs()" placeholder="Longitude (otomatis terisi)" class="px-3 py-2 rounded-lg border border-stone-300 text-xs bg-white" />
+            </div>
+            <p id="gps-status" class="text-[11px] text-muted"></p>
+          </div>
+
+          <!-- Upload & Kompresi Multi-Foto (Maks. 3 Foto, Maks. 5 MB/file) -->
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-ink">Foto Produk (Maksimal 3 Foto)</label>
+              <p class="text-[11px] text-muted mt-0.5">Format <strong>JPG, PNG, atau WebP</strong>, ukuran file maks. <strong>5 MB/foto</strong> (otomatis dikompresi maks. lebar 800 px). Foto 1 wajib diisi sebagai tampilan utama katalog.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <!-- Slot Foto 1 (Wajib) -->
+              <div class="p-3 rounded-xl bg-cream border border-stone-200 flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-ink">Foto 1 (Utama) <span class="text-maroon">*</span></span>
+                  <button type="button" id="reg-foto-clear-0" onclick="clearPhotoSlot(0)" class="hidden text-[10px] font-bold text-maroon hover:underline">Hapus</button>
+                </div>
+                <div class="h-28 rounded-lg bg-white border border-dashed border-stone-300 flex items-center justify-center overflow-hidden relative">
+                  <span id="reg-foto-placeholder-0" class="text-[11px] text-stone-400 text-center px-2">Belum ada foto</span>
+                  <img id="reg-foto-preview-0" class="hidden w-full h-full object-contain" alt="Pratinjau foto 1" />
+                </div>
+                <input id="reg-foto-0" type="file" accept="image/jpeg,image/png,image/webp" onchange="handlePhotoSlot(event, 0)"
+                  class="text-[11px] text-muted file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-maroon file:text-white file:font-bold file:cursor-pointer w-full" />
+                <p id="foto-info-0" class="text-[10px] text-muted min-h-[14px]"></p>
+              </div>
+
+              <!-- Slot Foto 2 (Opsional) -->
+              <div class="p-3 rounded-xl bg-cream border border-stone-200 flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-ink">Foto 2 <span class="text-muted font-normal">(Opsional)</span></span>
+                  <button type="button" id="reg-foto-clear-1" onclick="clearPhotoSlot(1)" class="hidden text-[10px] font-bold text-maroon hover:underline">Hapus</button>
+                </div>
+                <div class="h-28 rounded-lg bg-white border border-dashed border-stone-300 flex items-center justify-center overflow-hidden relative">
+                  <span id="reg-foto-placeholder-1" class="text-[11px] text-stone-400 text-center px-2">Kemasan / Varian</span>
+                  <img id="reg-foto-preview-1" class="hidden w-full h-full object-contain" alt="Pratinjau foto 2" />
+                </div>
+                <input id="reg-foto-1" type="file" accept="image/jpeg,image/png,image/webp" onchange="handlePhotoSlot(event, 1)"
+                  class="text-[11px] text-muted file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-stone-700 file:text-white file:font-bold file:cursor-pointer w-full" />
+                <p id="foto-info-1" class="text-[10px] text-muted min-h-[14px]"></p>
+              </div>
+
+              <!-- Slot Foto 3 (Opsional) -->
+              <div class="p-3 rounded-xl bg-cream border border-stone-200 flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-ink">Foto 3 <span class="text-muted font-normal">(Opsional)</span></span>
+                  <button type="button" id="reg-foto-clear-2" onclick="clearPhotoSlot(2)" class="hidden text-[10px] font-bold text-maroon hover:underline">Hapus</button>
+                </div>
+                <div class="h-28 rounded-lg bg-white border border-dashed border-stone-300 flex items-center justify-center overflow-hidden relative">
+                  <span id="reg-foto-placeholder-2" class="text-[11px] text-stone-400 text-center px-2">Detail / Label Halal</span>
+                  <img id="reg-foto-preview-2" class="hidden w-full h-full object-contain" alt="Pratinjau foto 3" />
+                </div>
+                <input id="reg-foto-2" type="file" accept="image/jpeg,image/png,image/webp" onchange="handlePhotoSlot(event, 2)"
+                  class="text-[11px] text-muted file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-stone-700 file:text-white file:font-bold file:cursor-pointer w-full" />
+                <p id="foto-info-2" class="text-[10px] text-muted min-h-[14px]"></p>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-submit-daftar" type="submit" class="w-full py-3.5 rounded-xl bg-gold hover:bg-goldHover text-ink font-extrabold text-sm shadow transition">
+            Kirim Pendaftaran UMKM
+          </button>
+        </form>
+
+        <!-- Kartu Tiket Digital -->
+        <div id="ticket-card" class="hidden mt-6 p-6 rounded-2xl bg-emerald-50 border-2 border-emeraldBangka text-center space-y-2">
+          <div class="flex items-center justify-center gap-3 pb-2">
+            <img class="logo-kab-bangka h-9 w-auto object-contain" alt="Logo Kabupaten Bangka" />
+            <span class="h-6 w-px bg-emeraldBangka/30"></span>
+            <img class="logo-dinpmp2kukm h-7 w-auto object-contain" alt="Logo DINPMP2KUKM Bangka" />
+          </div>
+          <div id="ticket-eyebrow" class="text-xs font-bold uppercase tracking-widest text-emeraldBangka">Pendaftaran Berhasil</div>
+          <h3 id="ticket-title" class="text-xl font-extrabold text-ink">Tiket Antrean Kurasi SiSaji</h3>
+          <div id="ticket-id" class="text-3xl font-extrabold tracking-wider text-maroon py-2"></div>
+          <p id="ticket-meta" class="text-xs text-muted"></p>
+          <p class="text-xs text-muted pt-1">Simpan kode tiket ini untuk memantau status verifikasi melalui tab <strong>Cek Status Tiket</strong>.</p>
+          <div class="pt-3 flex justify-center gap-2 no-print">
+            <button onclick="copyTicket()" class="px-4 py-2 rounded-lg bg-white border border-stone-300 text-xs font-bold">Salin Kode</button>
+            <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-maroon text-white text-xs font-bold">Cetak Tiket</button>
+            <button onclick="resetDaftarForm()" class="px-4 py-2 rounded-lg bg-gold text-ink text-xs font-bold">Daftar Lagi</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-tab Cek Status -->
+      <div id="daftar-panel-status" class="hidden bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-4">
+        <p class="text-sm text-muted">Masukkan kode tiket pendaftaran Anda (contoh: <strong>UMKM-2026-0001</strong>).</p>
+        <form onsubmit="handleCheckStatus(event)" class="flex gap-2">
+          <input id="status-query" required placeholder="Contoh: UMKM-2026-0001"
+            class="flex-1 px-4 py-2.5 rounded-xl border border-stone-300 text-sm uppercase focus:outline-none focus:border-maroon" />
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-maroon text-white font-bold text-sm">Cek</button>
+        </form>
+        <div id="status-result"></div>
+      </div>
+    </section>
+
+    <!-- ===================== VIEW: PANEL ADMIN KURASI ===================== -->
+    <section id="view-admin" class="view-section hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <!-- Login Gate -->
+      <div id="admin-login-box" class="max-w-md mx-auto bg-white rounded-2xl border border-stone-200 p-7 shadow-sm text-center">
+        <div class="w-12 h-12 rounded-2xl bg-red-50 text-maroon mx-auto flex items-center justify-center font-extrabold text-xl mb-3">🔒</div>
+        <h1 class="text-xl font-extrabold text-ink">Panel Admin Kurasi</h1>
+        <p class="text-xs text-muted mt-1">Khusus Tim Kurator Bidang KUKM DINPMP2KUKM Kabupaten Bangka.<br/><span class="text-amber-800 font-semibold" id="admin-hint-mode">(Gunakan kata sandi ADMIN_PASSWORD pada Properti Skrip)</span></p>
+        <form onsubmit="handleAdminLogin(event)" class="mt-5 space-y-3">
+          <input id="admin-password" type="password" required placeholder="Masukkan kata sandi admin"
+            class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm text-center focus:outline-none focus:border-maroon" />
+          <button id="btn-admin-login" type="submit" class="w-full py-2.5 rounded-xl bg-maroon hover:bg-maroonDark text-white font-bold text-sm transition">
+            Masuk Panel Admin
+          </button>
+        </form>
+      </div>
+
+      <!-- Dashboard Admin -->
+      <div id="admin-dashboard" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-maroon">Bidang KUKM • DINPMP2KUKM</p>
+            <h1 class="text-2xl font-extrabold text-ink">Dashboard Kurasi SiSaji</h1>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emeraldBangka text-white text-xs font-bold hover:bg-emerald-800">
+              ⬇ Ekspor CSV (Skema A–X)
+            </button>
+            <button onclick="logoutAdmin()" class="px-4 py-2 rounded-xl bg-white border border-stone-300 text-xs font-bold text-ink">
+              Keluar
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab Admin -->
+        <div class="inline-flex bg-white border border-stone-200 rounded-xl p-1 shadow-sm">
+          <button onclick="switchAdminTab('data')" id="adm-tab-data" class="px-4 py-2 rounded-lg text-xs font-bold bg-maroon text-white">Antrean & Data UMKM</button>
+          <button onclick="switchAdminTab('log')" id="adm-tab-log" class="px-4 py-2 rounded-lg text-xs font-bold text-muted">Log Kurasi</button>
+          <button onclick="switchAdminTab('stat')" id="adm-tab-stat" class="px-4 py-2 rounded-lg text-xs font-bold text-muted">Statistik Akses (WA)</button>
+        </div>
+
+        <!-- Panel Data -->
+        <div id="adm-panel-data" class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-4">
+          <div class="flex flex-wrap gap-2 items-center justify-between">
+            <div class="flex flex-wrap gap-1.5" id="admin-status-filters"></div>
+            <input id="admin-search" oninput="renderAdminTable()" placeholder="Cari nama / tiket / kecamatan..."
+              class="px-3.5 py-2 rounded-xl border border-stone-300 text-xs w-full sm:w-64" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-stone-200 text-muted uppercase">
+                  <th class="py-2.5 pr-3">ID Tiket</th>
+                  <th class="py-2.5 pr-3">Usaha & Produk</th>
+                  <th class="py-2.5 pr-3">Kecamatan</th>
+                  <th class="py-2.5 pr-3">Kelas / Label</th>
+                  <th class="py-2.5 pr-3">Status</th>
+                  <th class="py-2.5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="admin-table-body" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Panel Log -->
+        <div id="adm-panel-log" class="hidden bg-white rounded-2xl border border-stone-200 p-4 shadow-sm overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-stone-200 text-muted uppercase">
+                <th class="py-2 pr-3">Waktu WIB</th>
+                <th class="py-2 pr-3">ID UMKM</th>
+                <th class="py-2 pr-3">Perubahan</th>
+                <th class="py-2 pr-3">Kurator</th>
+                <th class="py-2">Catatan</th>
+              </tr>
+            </thead>
+            <tbody id="admin-log-body" class="divide-y divide-stone-100"></tbody>
+          </table>
+        </div>
+
+        <!-- Panel Statistik WA -->
+        <div id="adm-panel-stat" class="hidden space-y-5">
+          <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm">
+            <h3 class="text-sm font-extrabold text-ink mb-3">Peringkat Klik Tombol WhatsApp (KLIK_WA)</h3>
+            <div id="admin-stat-ranking" class="space-y-2.5"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-stone-200 text-muted uppercase">
+                  <th class="py-2 pr-3">Waktu WIB</th>
+                  <th class="py-2 pr-3">ID UMKM</th>
+                  <th class="py-2 pr-3">Nama Usaha</th>
+                  <th class="py-2">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="admin-stat-body" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-maroonDark text-red-100 mt-12 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
+      <div>
+        <div class="inline-flex items-center gap-3 px-3 py-2 rounded-xl bg-white/95 shadow-sm mb-3">
+          <img class="logo-kab-bangka h-8 w-auto object-contain" alt="Logo Kabupaten Bangka" />
+          <span class="h-5 w-px bg-stone-300"></span>
+          <img class="logo-dinpmp2kukm h-6 w-auto object-contain" alt="Logo DINPMP2KUKM Bangka" />
+        </div>
+        <div class="flex items-center gap-2 mb-2.5">
+          <svg class="w-7 h-7" viewBox="0 0 48 48" fill="none">
+            <path d="M24 6C21.5 9.2 21.5 11.8 24 14C26.5 11.8 26.5 9.2 24 6Z" fill="#4ADE80"/>
+            <circle cx="24" cy="14" r="2.2" fill="#4ADE80"/>
+            <path d="M7 33C7 22.5 14.6 15 24 15C33.4 15 41 22.5 41 33H7Z" fill="#FFFFFF"/>
+            <path d="M9.5 29.5C15 26 33 26 38.5 29.5" stroke="#EAB308" stroke-width="2.4" stroke-linecap="round"/>
+            <rect x="5" y="34.5" width="38" height="4.5" rx="2.25" fill="#EAB308"/>
+          </svg>
+          <span class="text-xl font-extrabold text-white">SiSaji</span>
+        </div>
+        <p class="text-xs leading-relaxed text-red-100/90">
+          Sentra Informasi & Sajian Usaha Bangka Terintegrasi.<br/>
+          Dikelola oleh DINPMP2KUKM Kabupaten Bangka.<br/>
+          Jl. Pemuda, Sungailiat, Kabupaten Bangka.
+        </p>
+      </div>
+      <div>
+        <h4 class="font-bold text-white mb-3 text-xs uppercase tracking-widest">Navigasi Cepat</h4>
+        <ul class="space-y-1.5 text-xs">
+          <li><button onclick="switchView('katalog')" class="hover:text-gold">Katalog Produk UMKM</button></li>
+          <li><button onclick="switchView('peta')" class="hover:text-gold">Peta Sebaran UMKM</button></li>
+          <li><button onclick="switchView('izin')" class="hover:text-gold">Cek Kesiapan Izin</button></li>
+          <li><button onclick="openDaftarTab('form')" class="hover:text-gold">Daftarkan Usaha Anda</button></li>
+          <li><a href="https://sipendata.dinpmp2kukm.bangka.go.id" target="_blank" rel="noopener" class="hover:text-gold">Portal SIPENDATA ↗</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-bold text-white mb-3 text-xs uppercase tracking-widest">Transparansi Layanan</h4>
+        <p class="text-xs leading-relaxed text-red-100/90">
+          Transaksi pemesanan dilakukan langsung melalui WhatsApp pelaku usaha. SiSaji tidak memungut komisi penjualan dan tidak mengelola rekening pembayaran.
+        </p>
+        <p class="text-[11px] text-gold mt-3 font-semibold">Sepintu Legalitas, Sedulang Kemajuan</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Navigasi Bawah Khusus Ponsel -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-stone-200 grid grid-cols-5 h-16 text-[10px] font-semibold text-muted no-print">
+    <button data-bnav="beranda" onclick="switchView('beranda')" class="bnav-btn bottom-active flex flex-col items-center justify-center gap-0.5"><span class="text-base">🏠</span>Beranda</button>
+    <button data-bnav="katalog" onclick="switchView('katalog')" class="bnav-btn flex flex-col items-center justify-center gap-0.5"><span class="text-base">🛍</span>Katalog</button>
+    <button data-bnav="peta" onclick="switchView('peta')" class="bnav-btn flex flex-col items-center justify-center gap-0.5"><span class="text-base">🗺</span>Peta</button>
+    <button data-bnav="izin" onclick="switchView('izin')" class="bnav-btn flex flex-col items-center justify-center gap-0.5"><span class="text-base">✓</span>Cek Izin</button>
+    <button data-bnav="daftar" onclick="switchView('daftar')" class="bnav-btn flex flex-col items-center justify-center gap-0.5"><span class="text-base">＋</span>Daftar</button>
+  </nav>
+
+  <!-- MODAL DETAIL PRODUK (GALERI MULTI-FOTO + WHATSAPP) -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeDetailModal()">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="relative bg-stone-100 rounded-t-2xl">
+        <img id="md-img" src="" alt="" class="w-full h-64 sm:h-72 object-contain bg-stone-100 rounded-t-2xl" />
+        <button onclick="closeDetailModal()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 text-ink font-bold shadow">✕</button>
+        <button id="md-prev-btn" onclick="stepDetailPhoto(-1)" class="hidden absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-ink font-extrabold shadow">‹</button>
+        <button id="md-next-btn" onclick="stepDetailPhoto(1)" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-ink font-extrabold shadow">›</button>
+        <span id="md-photo-counter" class="hidden absolute top-3 left-3 px-2.5 py-1 rounded-full bg-ink/75 text-white text-[11px] font-bold">1 / 1</span>
+        <div id="md-badges" class="absolute bottom-3 left-3 flex flex-wrap gap-1.5"></div>
+      </div>
+      <div id="md-thumbs" class="hidden px-5 pt-3 flex gap-2 overflow-x-auto bg-white"></div>
+      <div class="p-5 sm:p-6 space-y-4">
+        <div>
+          <div class="text-xs font-bold text-maroon uppercase" id="md-meta"></div>
+          <h2 id="md-produk" class="text-2xl font-extrabold text-ink mt-0.5"></h2>
+          <p id="md-usaha" class="text-sm font-semibold text-muted"></p>
+        </div>
+        <div class="text-lg font-extrabold text-emeraldBangka" id="md-harga"></div>
+        <p id="md-desc" class="text-sm text-muted leading-relaxed"></p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-cream p-3.5 rounded-xl border border-stone-200">
+          <div><span class="text-muted">NIB:</span> <strong id="md-nib" class="text-ink"></strong></div>
+          <div><span class="text-muted">Legalitas:</span> <strong id="md-legal" class="text-ink"></strong></div>
+          <div><span class="text-muted">Kelas Usaha:</span> <strong id="md-kelas" class="text-ink"></strong></div>
+          <div><span class="text-muted">Kapasitas Pasok:</span> <strong id="md-kapasitas" class="text-ink"></strong></div>
+          <div class="sm:col-span-2"><span class="text-muted">Lokasi:</span> <strong id="md-alamat" class="text-ink"></strong></div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button id="md-wa-btn" class="flex-1 py-3 px-4 rounded-xl bg-emeraldBangka hover:bg-emerald-800 text-white font-bold text-sm flex items-center justify-center gap-2 shadow">
+            Pesan / Hubungi via WhatsApp
+          </button>
+          <a id="md-maps-btn" target="_blank" rel="noopener" class="hidden py-3 px-4 rounded-xl border border-stone-300 text-ink font-bold text-sm text-center hover:bg-stone-50">
+            Petunjuk Arah ↗
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KURASI ADMIN -->
+  <div id="kurasi-modal" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeKurasiModal()">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-4">
+      <div class="flex items-start justify-between border-b border-stone-200 pb-3">
+        <div>
+          <span id="km-id" class="text-xs font-extrabold text-maroon"></span>
+          <h2 id="km-usaha" class="text-xl font-extrabold text-ink"></h2>
+        </div>
+        <button onclick="closeKurasiModal()" class="w-8 h-8 rounded-full bg-stone-100 font-bold">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+        <div class="space-y-2">
+          <img id="km-img" src="" alt="" class="w-full h-36 object-contain rounded-xl bg-stone-100 border border-stone-200" />
+          <div id="km-thumbs" class="hidden flex gap-1.5 overflow-x-auto"></div>
+        </div>
+        <div class="sm:col-span-2 space-y-1.5 text-muted">
+          <p><strong class="text-ink">Produk:</strong> <span id="km-produk"></span> (<span id="km-harga"></span>)</p>
+          <p><strong class="text-ink">Pemilik:</strong> <span id="km-pemilik"></span> | <strong class="text-ink">WA:</strong> <span id="km-wa"></span></p>
+          <p><strong class="text-ink">NIB:</strong> <span id="km-nib"></span> | <strong class="text-ink">Legalitas:</strong> <span id="km-legal"></span></p>
+          <p><strong class="text-ink">Alamat:</strong> <span id="km-alamat"></span></p>
+          <p><strong class="text-ink">Deskripsi:</strong> <span id="km-desc"></span></p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-stone-200 text-xs">
+        <div>
+          <label class="font-bold text-ink block mb-1">Kelas Usaha</label>
+          <select id="km-kelas" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white">
+            <option>Pemula</option>
+            <option>Berkembang</option>
+            <option>Siap Mitra</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-bold text-ink block mb-1">Status Keputusan Kurasi</label>
+          <select id="km-status" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white font-bold">
+            <option value="MENUNGGU">MENUNGGU</option>
+            <option value="TAYANG">TAYANG (Disetujui)</option>
+            <option value="REVISI">REVISI (Perlu Perbaikan)</option>
+            <option value="DITOLAK">DITOLAK</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-bold text-ink block mb-1">Privasi Titik Peta</label>
+          <select id="km-tipe-titik" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white">
+            <option value="UMUM_KECAMATAN">Area Umum Kecamatan</option>
+            <option value="TOKO_FISIK">Toko / Gerai Fisik</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-bold text-ink block mb-1">Kapasitas Pasok</label>
+          <input id="km-kapasitas" class="w-full px-3 py-2 rounded-lg border border-stone-300" />
+        </div>
+        <div>
+          <label class="font-bold text-ink block mb-1">Latitude</label>
+          <input id="km-lat" class="w-full px-3 py-2 rounded-lg border border-stone-300" />
+        </div>
+        <div>
+          <label class="font-bold text-ink block mb-1">Longitude</label>
+          <input id="km-lng" class="w-full px-3 py-2 rounded-lg border border-stone-300" />
+        </div>
+      </div>
+
+      <div class="text-xs">
+        <label class="font-bold text-ink block mb-1.5">Label Khusus Etalase</label>
+        <div class="flex flex-wrap gap-2">
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 cursor-pointer"><input type="checkbox" name="km-label" value="Produk Halal" class="accent-emeraldBangka"/> Produk Halal</label>
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 cursor-pointer"><input type="checkbox" name="km-label" value="Siap Konsumsi OPD" class="accent-gold"/> Siap Konsumsi OPD</label>
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 cursor-pointer"><input type="checkbox" name="km-label" value="Oleh-Oleh Unggulan" class="accent-maroon"/> Oleh-Oleh Unggulan</label>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="font-bold text-ink block mb-1">Nama Kurator</label>
+          <input id="km-kurator" value="Tim Bidang KUKM" class="w-full px-3 py-2 rounded-lg border border-stone-300" />
+        </div>
+        <div>
+          <label class="font-bold text-ink block mb-1">Catatan Admin (wajib jika REVISI/DITOLAK)</label>
+          <input id="km-catatan" placeholder="Misal: Foto produk mohon diambil lebih terang" class="w-full px-3 py-2 rounded-lg border border-stone-300" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 pt-2 border-t border-stone-200">
+        <button id="btn-save-kurasi" onclick="saveKurasiDecision()" class="px-5 py-2.5 rounded-xl bg-maroon hover:bg-maroonDark text-white text-xs font-bold">
+          Simpan Keputusan
+        </button>
+        <button id="km-notify-wa" onclick="notifyWAFromAdmin()" class="px-5 py-2.5 rounded-xl bg-emeraldBangka hover:bg-emerald-800 text-white text-xs font-bold">
+          Kirim Notifikasi WA
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-20 md:bottom-6 right-4 z-50 px-4 py-3 rounded-xl bg-ink text-white text-xs font-semibold shadow-lg toast-enter"></div>
+
+  <script>
+    /**
+     * KONFIGURASI KONEKSI BACKEND (SUDAH TERHUBUNG KE APPS SCRIPT ANDA)
+     */
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwmTW4A4nP_DXSfcFo0y8qKbH0nPlWRF0ZSombvXT3spKZm9XKO6LoY3piJz0UdH850/exec";
+
+    const LOGO_KAB_BANGKA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGgAAACMCAMAAACnFxwHAAADAFBMVEVwJAzW4SZmnKGoyd+pz+LR5/Dk+f0gJhZsWBtZoVmh0JYhWyNppi9klbplqu+hqyGOss7b5GJcaVXVEA/X6Zo5cqwflmF4paV0ykttx6CBomSsrOWgxjOz4WoVFX8CMF0RWloeZ6p/f/9urdiGLhWnrbKXpp+Krsmz0+fS89YUnDVmZplSdpptxDud1tTC4PA0TmIAf/8/k5wzmcxyn8J6osaFdCrBvcAPZagAAAAJWJiqykT1/Pupyjs5eKoGXKQXY5nY8vnP6PJPh7Fml7az1E2Pt9EpaJf+/v631+d1psepyNrz+tENl1Ena6RFe6eFrMhak7bG3OhWZi74+wy1028vdZQJmS2zy2rK2oury+LP45Pa6aq3ubkDS4tOhm+OqEmaxNoJilBKVzFshy9Ph491p22s0TlWlcRzdXSUtU3o6uylvEzFx8dqmsPj7LJ2orm74/DN520pZ3BQdiyTxUx0lTJqm2yIiIiaxnOrCAez14zU1dNVqqoLV3M7grVHemtOeZVUhitYlnNoeC1xt5KPpjiMuWyw1Nnt9rf9//82dnZoaGhqmFN/v7+TlpKS07Opu8zR51UKengzdChkja9///+YtjyYxuT3+CkLh2dSiFRSha12pVmKmk2GpraHt42qqv+0///L2CjB1XnJ5/MKSHkmXYxTWFBOp3djZVxnmoqTFgeQuNPE3FnL5vMPczkJekIsaVE7go9VVaprpI16p8l2pshwxpmRCQSJmTmVu9anqqrTCQsAVaoNZTQbZXIQco4xSBEtZy1WYklLeFJ/f39ti0holrqBhH2W01Cqqqq0xbamxtmy5s3k5tISViYtLS41Ny8iOU80SiMwd1EymGQwpGpOYhhVZ3dGeqVcky5ZlpJLtYNwaCx/f7l2hnlmlbtqncVluDh7snJ4ttiQt9CRu+KIzKyZzMyxFRKw0+ay1uvFyr3N6tz390wAAP8ANVwaShoLR1gKVx0QUlIAf38A//8iXnI3cho/f38kk1dGTitIRkNFVRpNjsFxNKmgAAABAHRSTlP///FdjyFR////////rQT/m/////8E/wX///8E//8C/wPxAv//CP9VLf//Bf///6j/Av8FbZD///4A/v////7+/v///v7//v4I//7////+/f79//////////////////////////////3///////z//////////////////wP///////////////8n////BP////////8C///////Y/////wMD//9x/////////4//T/////8D/7LX////dP//A/////////8C/8n//wP/jf///////////////8//////BP+Hyf///8T//wX/c4r///8B//////8CAf//BP//////DrJwTQAAFQNJREFUeNq1mwV8G8fSwJWkYWjT9pW5fYXHH9/tne5OxyfJkixXjpkptmOOHdtpyGFOGuY2zG3yJQ2W8ZUZXvkr8ytz3+zenSzJsiQnv29bS8pJuv/u7Mzs7OzIQce28+m9HHVajRugL+xxW0fshYX0fuDw0FDfG/4aTyFJp29NBtJpvT/u1Ck3P4co6jDcJjFI/1/9DB+FcliXiz215mJVRHF/1W/VE4JupbdKPHKzfty1UxkOx8ks3KFuEH1xItB3NL1OoDhW5k+xUTBDKktR6A79Rz0BaKF+WKCQ6EGno3Tk+9x19O96B31IfzyZhx5pp6XdPMemA2mg/mhvoFvouRLPS6yETs+OYI6hqzIdpXmRoPP1kRQliOppcoAUNBCl7dVviQ+6mB7AUahYPG0OhTTWjSjpevqWeKAV3w4ETjrrP30QhWSW43k50my7QZfRD4Pg2EByDp8CaTYWzH9F+LwwaJS+F973pCA4VJXCmDTc48kD6FGxoN/Tg6p4POIUQGKyUQswapgDil8HLi0apNNz7+AFModJBSexrJxCd4pF4L1FXxENuhUvQsgwUlAEZHjzUjE15MLe9XFbHxyW4PYTX6qlZI2ja59MgYTA8nlK0h9c0Q3Sr5i7jsK+NIV+SmyeojD1qZBUlwbelaa/CIPOpw+D4MQclIqB1Bf92sIAqQ6l5F2p4/obNmgh/TGHvbuQVA9QgM2rfS7/zZcUJi+54iAiI1jXV5gg/Y/6Oor3Y4km8ywGm83UluZPKFWcTC4spUIK3hU9rC/UCWgUPRL+KRajZMOpY71ZjFI0eNcvgxlonWyOkIyE9dj3nyAzAC2kj/vwxKFkw8lh8+D2SsbYEyfun6kwTmeIDWaiZMLD3nUrfRPt0Onf+6nkixB4W+8WJ8M4lecmTBy3q2wpfp3lFZN4EuJdKVn/D91xvv429kxJFiHQgnrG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";
+    const LOGO_DINPMP2KUKM = "data:image/png;base64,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";
+
+    const TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+    const TILE_OPTS = {
+      attribution: "Tiles © Esri",
+      maxNativeZoom: 18,
+      maxZoom: 19
+    };
+
+    const MAX_RAW_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+    const ALLOWED_IMAGE_MIMES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
+    const KECAMATAN_LIST = [
+      "Sungailiat", "Belinyu", "Merawang", "Mendo Barat",
+      "Pemali", "Bakam", "Puding Besar", "Riau Silip"
+    ];
+
+    const KATEGORI_LIST = [
+      "Kuliner",
+      "Kerajinan / Kriya",
+      "Fesyen",
+      "Pertanian & Perkebunan",
+      "Perikanan & Hasil Laut",
+      "Herbal & Kosmetik",
+      "Jasa & Lainnya"
+    ];
+
+    // Kompatibilitas filter jika di Google Sheets sudah ada data kategori versi lama
+    const KATEGORI_ALIASES = {
+      "Kerajinan / Kriya": ["Kerajinan / Kriya", "Kriya"],
+      "Pertanian & Perkebunan": ["Pertanian & Perkebunan", "Pertanian/Olahan"],
+      "Jasa & Lainnya": ["Jasa & Lainnya", "Jasa"]
+    };
+
+    const KECAMATAN_COORDS = {
+      "Sungailiat":   { lat: -1.8559, lng: 106.1186 },
+      "Belinyu":      { lat: -1.6350, lng: 105.7860 },
+      "Merawang":     { lat: -1.9960, lng: 106.1080 },
+      "Mendo Barat":  { lat: -2.1480, lng: 105.9480 },
+      "Pemali":       { lat: -1.8830, lng: 106.0380 },
+      "Bakam":        { lat: -1.8850, lng: 105.8950 },
+      "Puding Besar": { lat: -2.0120, lng: 105.8750 },
+      "Riau Silip":   { lat: -1.7380, lng: 105.9450 }
+    };
+
+    const LS_KEY = "sisaji_demo_db_v2";
+    let publicItems = [];
+    let adminItems = [];
+    let adminLogs = [];
+    let adminStats = [];
+    let adminPasswordCache = "";
+    let adminFilterStatus = "MENUNGGU";
+    let activeKurasiItem = null;
+    let activeRevisionId = "";
+    let activeRevisionNib = "";
+    let photoSlotsState = [
+      { existingUrl: "", newBase64: "" },
+      { existingUrl: "", newBase64: "" },
+      { existingUrl: "", newBase64: "" }
+    ];
+    let activeDetailPhotos = [];
+    let activeDetailPhotoIndex = 0;
+    let mapInstance = null;
+    let mapLayerGroup = null;
+    let regMapInstance = null;
+    let regMarker = null;
+
+    function makePlaceholderSvg(label, bg1, bg2) {
+      const safe = String(label || "Produk").slice(0, 22).replace(/[&<>"]/g, "");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+        <rect width="600" height="450" fill="url(#g)"/>
+        <path d="M220 265 C220 205 380 205 380 265 Z" fill="#ffffff" fill-opacity="0.22"/>
+        <rect x="200" y="272" width="200" height="12" rx="6" fill="#EAB308" fill-opacity="0.85"/>
+        <text x="300" y="330" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="24" font-weight="700">${safe}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    const FALLBACK_IMG = makePlaceholderSvg("SiSaji Bangka", "#991B1B", "#7F1D1D");
+
+    const DEMO_SEED = { items: [], logs: [], stats: [] };
+
+    /* ================= INIT ================= */
+    document.addEventListener("DOMContentLoaded", async () => {
+      applyOfficialLogos();
+      populateKecamatanSelects();
+      populateKategoriSelects();
+      updateModeBadge();
+      await loadPublicData();
+    });
+
+    function applyOfficialLogos() {
+      document.querySelectorAll(".logo-kab-bangka").forEach(img => { img.src = LOGO_KAB_BANGKA; });
+      document.querySelectorAll(".logo-dinpmp2kukm").forEach(img => { img.src = LOGO_DINPMP2KUKM; });
+    }
+
+    function updateModeBadge() {
+      const badge = document.getElementById("mode-badge");
+      const hint = document.getElementById("admin-hint-mode");
+      if (GAS_URL) {
+        badge.textContent = "Terhubung Google Sheets";
+        badge.className = "hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emeraldBangka border border-emerald-200";
+        if (hint) hint.textContent = "(Gunakan kata sandi ADMIN_PASSWORD pada Properti Skrip)";
+      } else {
+        badge.textContent = "Mode Demo (localStorage)";
+      }
+    }
+
+    function populateKecamatanSelects() {
+      ["filter-kecamatan", "map-filter-kecamatan", "reg-kecamatan"].forEach(id => {
+        const el = document.getElementById(id);
+        KECAMATAN_LIST.forEach(k => {
+          const opt = document.createElement("option");
+          opt.value = k; opt.textContent = k;
+          el.appendChild(opt);
+        });
+      });
+    }
+
+    function populateKategoriSelects() {
+      ["filter-kategori", "map-filter-kategori", "reg-kategori"].forEach(id => {
+        const el = document.getElementById(id);
+        KATEGORI_LIST.forEach(k => {
+          const opt = document.createElement("option");
+          opt.value = k; opt.textContent = k;
+          el.appendChild(opt);
+        });
+      });
+    }
+
+    function matchKategoriFilter(itemKategori, selectedFilter) {
+      if (!selectedFilter) return true;
+      const accepted = KATEGORI_ALIASES[selectedFilter] || [selectedFilter];
+      return accepted.includes(itemKategori);
+    }
+
+    function getPhotoList(item) {
+      if (Array.isArray(item.fotoUrls) && item.fotoUrls.length) {
+        return item.fotoUrls.filter(Boolean);
+      }
+      return String(item.fotoUrl || "")
+        .split("|")
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function getDemoDB() {
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      localStorage.setItem(LS_KEY, JSON.stringify(DEMO_SEED));
+      return JSON.parse(JSON.stringify(DEMO_SEED));
+    }
+
+    function saveDemoDB(db) {
+      localStorage.setItem(LS_KEY, JSON.stringify(db));
+    }
+
+    async function apiCall(payload) {
+      const res = await fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function loadPublicData() {
+      if (GAS_URL) {
+        try {
+          const r = await apiCall({ action: "getPublicCatalog" });
+          if (r.ok) publicItems = r.items || [];
+          else showToast(r.message || "Gagal memuat katalog.");
+        } catch (err) {
+          showToast("Tidak dapat terhubung ke server Apps Script.");
+        }
+      } else {
+        const db = getDemoDB();
+        publicItems = db.items.filter(x => x.statusKurasi === "TAYANG").map(x => maskPublicDemo(x));
+      }
+      renderStats();
+      renderFeatured();
+      renderCatalog();
+    }
+
+    function maskPublicDemo(x) {
+      const d = String(x.nib || "").replace(/\D/g, "");
+      const maskedNib = d.length >= 8 ? d.slice(0, 4) + "•••••" + d.slice(-4) : "Terverifikasi";
+      const copy = { ...x, nib: maskedNib };
+      if (copy.tipeTitik === "UMUM_KECAMATAN") {
+        copy.alamatUsaha = "Area umum Kec. " + copy.kecamatan;
+      }
+      return copy;
+    }
+
+    /* ================= NAVIGASI ================= */
+    function switchView(view) {
+      document.querySelectorAll(".view-section").forEach(s => s.classList.add("hidden"));
+      const target = document.getElementById("view-" + view);
+      if (target) target.classList.remove("hidden");
+
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("nav-active"));
+      document.querySelectorAll(`.nav-btn[data-nav="${view}"]`).forEach(b => b.classList.add("nav-active"));
+
+      document.querySelectorAll(".bnav-btn").forEach(b => b.classList.remove("bottom-active"));
+      document.querySelectorAll(`.bnav-btn[data-bnav="${view}"]`).forEach(b => b.classList.add("bottom-active"));
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (view === "peta") setTimeout(initOrRefreshMap, 120);
+      if (view === "daftar" && !document.getElementById("daftar-panel-form").classList.contains("hidden")) {
+        setTimeout(initOrRefreshRegMap, 150);
+      }
+    }
+
+    function handleHeroSearch(e) {
+      e.preventDefault();
+      document.getElementById("filter-search").value = document.getElementById("hero-search-input").value.trim();
+      renderCatalog();
+      switchView("katalog");
+    }
+
+    function openKanal(type) {
+      resetCatalogFilters();
+      if (type === "Kuliner") {
+        document.getElementById("filter-kategori").value = "Kuliner";
+      } else {
+        document.getElementById("filter-label").value = type;
+      }
+      renderCatalog();
+      switchView("katalog");
+    }
+
+    /* ================= STATS & CARDS ================= */
+    function renderStats() {
+      const total = publicItems.length;
+      const halal = publicItems.filter(x => (x.labelKhusus + " " + x.legalitas).toLowerCase().includes("halal")).length;
+      const opd = publicItems.filter(x => (x.labelKhusus || "").includes("Siap Konsumsi OPD") || x.kelasUsaha === "Siap Mitra").length;
+      const kecSet = new Set(publicItems.map(x => x.kecamatan).filter(Boolean));
+      document.getElementById("stat-total-tayang").textContent = total;
+      document.getElementById("stat-total-halal").textContent = halal;
+      document.getElementById("stat-total-opd").textContent = opd;
+      document.getElementById("stat-total-kec").textContent = kecSet.size;
+    }
+
+    function renderFeatured() {
+      const grid = document.getElementById("featured-grid");
+      const featured = publicItems.slice(0, 3);
+      grid.innerHTML = featured.length
+        ? featured.map(productCardHtml).join("")
+        : `<div class="col-span-full bg-white border border-stone-200 rounded-2xl p-6 text-center text-sm text-muted">Belum ada produk tayang di database. Silakan daftarkan UMKM uji coba lewat menu <strong>Daftar</strong> lalu setujui di panel <strong>Admin</strong>.</div>`;
+    }
+
+    function resetCatalogFilters() {
+      ["filter-search", "filter-kecamatan", "filter-kategori", "filter-label", "filter-kelas"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const q = document.getElementById("filter-search").value.toLowerCase().trim();
+      const kec = document.getElementById("filter-kecamatan").value;
+      const kat = document.getElementById("filter-kategori").value;
+      const lbl = document.getElementById("filter-label").value;
+      const kls = document.getElementById("filter-kelas").value;
+
+      const filtered = publicItems.filter(x => {
+        if (q && !(x.namaProduk + " " + x.namaUsaha + " " + x.kecamatan + " " + x.deskripsi).toLowerCase().includes(q)) return false;
+        if (kec && x.kecamatan !== kec) return false;
+        if (!matchKategoriFilter(x.kategori, kat)) return false;
+        if (lbl && !(x.labelKhusus || "").includes(lbl)) return false;
+        if (kls && x.kelasUsaha !== kls) return false;
+        return true;
+      });
+
+      document.getElementById("catalog-count").textContent = `Menampilkan ${filtered.length} dari ${publicItems.length} produk UMKM terverifikasi`;
+      const grid = document.getElementById("catalog-grid");
+      grid.innerHTML = filtered.length
+        ? filtered.map(productCardHtml).join("")
+        : `<div class="col-span-full text-center py-12 bg-white rounded-2xl border border-stone-200 text-sm text-muted">Tidak ada produk yang cocok dengan filter tersebut.</div>`;
+    }
+
+    function productCardHtml(item) {
+      const labels = String(item.labelKhusus || "").split(",").map(s => s.trim()).filter(Boolean);
+      const badgeHtml = labels.slice(0, 2).map(l => {
+        const cls = l.includes("Halal")
+          ? "bg-green-100 text-emeraldBangka"
+          : l.includes("OPD")
+            ? "bg-amber-100 text-amber-900"
+            : "bg-red-100 text-maroon";
+        return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${cls}">${esc(l)}</span>`;
+      }).join("");
+      const photos = getPhotoList(item);
+      const imgSrc = photos[0] || FALLBACK_IMG;
+      const photoBadge = photos.length > 1
+        ? `<span class="absolute bottom-2.5 right-2.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-ink/75 text-white shadow-sm">📷 ${photos.length} Foto</span>`
+        : "";
+
+      return `
+        <article onclick="openDetailModal('${esc(item.id)}')" class="cursor-pointer card-hover bg-white rounded-2xl border border-stone-200 overflow-hidden flex flex-col">
+          <div class="relative h-52 bg-stone-100 overflow-hidden">
+            <img src="${esc(imgSrc)}" alt="${esc(item.namaProduk)}" onerror="this.src='${FALLBACK_IMG}'" class="w-full h-full object-contain" />
+            <span class="absolute top-3 left-3 text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/95 text-ink shadow-sm">${esc(item.kategori)}</span>
+            <span class="absolute top-3 right-3 text-[10px] font-bold px-2 py-1 rounded-full bg-emeraldBangka text-white shadow-sm">✓ NIB</span>
+            ${photoBadge}
+          </div>
+          <div class="p-4 flex-1 flex flex-col">
+            <div class="flex flex-wrap gap-1 mb-2">${badgeHtml}</div>
+            <h3 class="font-extrabold text-ink text-base leading-snug line-clamp-1">${esc(item.namaProduk)}</h3>
+            <p class="text-xs font-semibold text-muted mt-0.5">${esc(item.namaUsaha)} • Kec. ${esc(item.kecamatan)}</p>
+            <p class="text-xs text-muted mt-2 line-clamp-2 flex-1">${esc(item.deskripsi)}</p>
+            <div class="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
+              <span class="text-sm font-extrabold text-maroon">${esc(item.kisaranHarga)}</span>
+              <span class="text-xs font-bold text-emeraldBangka">Detail & WA →</span>
+            </div>
+          </div>
+        </article>`;
+    }
+
+    /* ================= MODAL DETAIL (GALERI MULTI-FOTO + WA) ================= */
+    function openDetailModal(id) {
+      const item = publicItems.find(x => x.id === id);
+      if (!item) return;
+
+      const photos = getPhotoList(item);
+      activeDetailPhotos = photos.length ? photos : [FALLBACK_IMG];
+      activeDetailPhotoIndex = 0;
+      renderDetailGallery();
+
+      document.getElementById("md-meta").textContent = `${item.kategori} • Kec. ${item.kecamatan}`;
+      document.getElementById("md-produk").textContent = item.namaProduk;
+      document.getElementById("md-usaha").textContent = item.namaUsaha;
+      document.getElementById("md-harga").textContent = item.kisaranHarga;
+      document.getElementById("md-desc").textContent = item.deskripsi;
+      document.getElementById("md-nib").textContent = item.nib || "Terverifikasi";
+      document.getElementById("md-legal").textContent = item.legalitas || "NIB";
+      document.getElementById("md-kelas").textContent = item.kelasUsaha || "Pemula";
+      document.getElementById("md-kapasitas").textContent = item.kapasitasPasok || "Sesuai pesanan";
+      document.getElementById("md-alamat").textContent = item.tipeTitik === "TOKO_FISIK"
+        ? item.alamatUsaha
+        : `Area umum Kec. ${item.kecamatan} (usaha rumahan)`;
+
+      const labels = String(item.labelKhusus || "").split(",").map(s => s.trim()).filter(Boolean);
+      document.getElementById("md-badges").innerHTML = labels.map(l =>
+        `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/95 text-ink shadow">${esc(l)}</span>`
+      ).join("");
+
+      const waBtn = document.getElementById("md-wa-btn");
+      waBtn.onclick = () => openWhatsAppOrder(item);
+
+      const mapsBtn = document.getElementById("md-maps-btn");
+      if (item.tipeTitik === "TOKO_FISIK" && item.lat !== "" && item.lng !== "") {
+        mapsBtn.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(item.lat + "," + item.lng)}`;
+        mapsBtn.classList.remove("hidden");
+      } else {
+        mapsBtn.classList.add("hidden");
+      }
+
+      document.getElementById("detail-modal").classList.remove("hidden");
+    }
+
+    function renderDetailGallery() {
+      const imgEl = document.getElementById("md-img");
+      const prevBtn = document.getElementById("md-prev-btn");
+      const nextBtn = document.getElementById("md-next-btn");
+      const counter = document.getElementById("md-photo-counter");
+      const thumbs = document.getElementById("md-thumbs");
+
+      const total = activeDetailPhotos.length;
+      const currentUrl = activeDetailPhotos[activeDetailPhotoIndex] || FALLBACK_IMG;
+      imgEl.src = currentUrl;
+      imgEl.onerror = function() { this.src = FALLBACK_IMG; };
+
+      const isMulti = total > 1;
+      prevBtn.classList.toggle("hidden", !isMulti);
+      nextBtn.classList.toggle("hidden", !isMulti);
+      counter.classList.toggle("hidden", !isMulti);
+      thumbs.classList.toggle("hidden", !isMulti);
+
+      if (isMulti) {
+        counter.textContent = `${activeDetailPhotoIndex + 1} / ${total}`;
+        thumbs.innerHTML = activeDetailPhotos.map((u, idx) => `
+          <button type="button" onclick="selectDetailPhoto(${idx})"
+            class="w-16 h-14 rounded-lg overflow-hidden bg-stone-100 border-2 shrink-0 ${idx === activeDetailPhotoIndex ? 'border-maroon' : 'border-stone-200 opacity-75 hover:opacity-100'}">
+            <img src="${esc(u)}" alt="Foto ${idx + 1}" onerror="this.src='${FALLBACK_IMG}'" class="w-full h-full object-contain" />
+          </button>`).join("");
+      } else {
+        thumbs.innerHTML = "";
+      }
+    }
+
+    function selectDetailPhoto(idx) {
+      if (idx < 0 || idx >= activeDetailPhotos.length) return;
+      activeDetailPhotoIndex = idx;
+      renderDetailGallery();
+    }
+
+    function stepDetailPhoto(delta) {
+      if (activeDetailPhotos.length <= 1) return;
+      activeDetailPhotoIndex = (activeDetailPhotoIndex + delta + activeDetailPhotos.length) % activeDetailPhotos.length;
+      renderDetailGallery();
+    }
+
+    function closeDetailModal() {
+      document.getElementById("detail-modal").classList.add("hidden");
+    }
+
+    function openWhatsAppOrder(item) {
+      const wa = normalizeWA(item.noWhatsApp);
+      const msg = `Halo ${item.namaUsaha}, saya menemukan produk *${item.namaProduk}* di portal *SiSaji DINPMP2KUKM Kabupaten Bangka*. Apakah produk ini tersedia?`;
+      const url = `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
+      window.open(url, "_blank", "noopener");
+
+      if (GAS_URL) {
+        apiCall({ action: "logClickWA", idUmkm: item.id, namaUsaha: item.namaUsaha }).catch(() => {});
+      } else {
+        const db = getDemoDB();
+        db.stats.unshift({
+          timestampWib: nowWibString(),
+          id: item.id, namaUsaha: item.namaUsaha, aksi: "KLIK_WA"
+        });
+        saveDemoDB(db);
+      }
+    }
+
+    /* ================= PETA SEBARAN (LEAFLET + ESRI) ================= */
+    function initOrRefreshMap() {
+      if (typeof L === "undefined") {
+        document.getElementById("umkm-map").classList.add("hidden");
+        document.getElementById("map-fallback-msg").classList.remove("hidden");
+        updateMapMarkers();
+        return;
+      }
+      if (!mapInstance) {
+        mapInstance = L.map("umkm-map").setView([-1.88, 105.98], 10);
+        L.tileLayer(TILE_URL, TILE_OPTS).addTo(mapInstance);
+        mapLayerGroup = L.layerGroup().addTo(mapInstance);
+      }
+      setTimeout(() => mapInstance.invalidateSize(), 150);
+      updateMapMarkers();
+    }
+
+    function updateMapMarkers() {
+      const kec = document.getElementById("map-filter-kecamatan").value;
+      const kat = document.getElementById("map-filter-kategori").value;
+      const filtered = publicItems.filter(x => {
+        if (kec && x.kecamatan !== kec) return false;
+        if (!matchKategoriFilter(x.kategori, kat)) return false;
+        return true;
+      });
+
+      document.getElementById("map-list-count").textContent = filtered.length;
+      const list = document.getElementById("map-sidebar-list");
+      list.innerHTML = filtered.length ? filtered.map(x => `
+        <div onclick="focusMapOrDetail('${esc(x.id)}')" class="cursor-pointer p-3 rounded-xl border border-stone-200 hover:border-maroon bg-cream/60 transition">
+          <div class="flex justify-between items-start gap-2">
+            <div class="font-bold text-xs text-ink">${esc(x.namaUsaha)}</div>
+            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full ${x.tipeTitik === 'TOKO_FISIK' ? 'bg-red-100 text-maroon' : 'bg-amber-100 text-amber-900'}">${x.tipeTitik === 'TOKO_FISIK' ? 'Toko' : 'Area'}</span>
+          </div>
+          <div class="text-[11px] text-muted mt-0.5">${esc(x.namaProduk)} • ${esc(x.kecamatan)}</div>
+        </div>`).join("") : `<p class="text-xs text-muted">Belum ada titik sesuai filter.</p>`;
+
+      if (!mapLayerGroup) return;
+      mapLayerGroup.clearLayers();
+      const bounds = [];
+
+      filtered.forEach(x => {
+        const lat = parseFloat(x.lat);
+        const lng = parseFloat(x.lng);
+        if (isNaN(lat) || isNaN(lng)) return;
+
+        const isStore = x.tipeTitik === "TOKO_FISIK";
+        const marker = L.circleMarker([lat, lng], {
+          radius: isStore ? 9 : 8,
+          fillColor: isStore ? "#991B1B" : "#EAB308",
+          color: isStore ? "#FFFFFF" : "#1C1917",
+          weight: 2,
+          dashArray: isStore ? null : "3,3",
+          opacity: 1,
+          fillOpacity: 0.92
+        });
+
+        const popupHtml = `
+          <div style="min-width:190px;font-family:'Plus Jakarta Sans',sans-serif">
+            <div style="font-size:10px;font-weight:700;color:#991B1B">${esc(x.kategori)} • ${isStore ? 'Toko Fisik' : 'Area Umum Kec.'}</div>
+            <div style="font-weight:800;font-size:13px;margin:2px 0">${esc(x.namaProduk)}</div>
+            <div style="font-size:11px;color:#57534E">${esc(x.namaUsaha)} (${esc(x.kecamatan)})</div>
+            <div style="font-weight:700;font-size:12px;color:#15803D;margin:6px 0">${esc(x.kisaranHarga)}</div>
+            <button onclick="openDetailModal('${esc(x.id)}')" style="width:100%;padding:6px;border-radius:8px;border:none;background:#15803D;color:#fff;font-weight:700;font-size:11px;cursor:pointer">Detail & Pesan WA</button>
+          </div>`;
+        marker.bindPopup(popupHtml);
+        marker.addTo(mapLayerGroup);
+        bounds.push([lat, lng]);
+      });
+
+      if (bounds.length) {
+        mapInstance.fitBounds(bounds, { padding: [35, 35], maxZoom: 13 });
+      }
+    }
+
+    function focusMapOrDetail(id) {
+      const item = publicItems.find(x => x.id === id);
+      if (item && mapInstance && !isNaN(parseFloat(item.lat)) && !isNaN(parseFloat(item.lng))) {
+        mapInstance.setView([parseFloat(item.lat), parseFloat(item.lng)], 13);
+      }
+      openDetailModal(id);
+    }
+
+    /* ================= PETA MINI PILIH TITIK (FORM DAFTAR) ================= */
+    function initOrRefreshRegMap() {
+      if (typeof L === "undefined") return;
+      if (!regMapInstance) {
+        regMapInstance = L.map("reg-map").setView([-1.8559, 106.1186], 11);
+        L.tileLayer(TILE_URL, TILE_OPTS).addTo(regMapInstance);
+        regMapInstance.on("click", function(e) {
+          const lat = e.latlng.lat.toFixed(6);
+          const lng = e.latlng.lng.toFixed(6);
+          document.getElementById("reg-lat").value = lat;
+          document.getElementById("reg-lng").value = lng;
+          setRegPin(parseFloat(lat), parseFloat(lng), false);
+          document.getElementById("gps-status").textContent = `Titik dipilih dari peta (${lat}, ${lng}).`;
+        });
+      }
+      setTimeout(() => regMapInstance.invalidateSize(), 150);
+      syncRegMapFromInputs();
+    }
+
+    function setRegPin(lat, lng, pan) {
+      if (!regMapInstance || isNaN(lat) || isNaN(lng)) return;
+      if (!regMarker) {
+        regMarker = L.circleMarker([lat, lng], {
+          radius: 9,
+          fillColor: "#991B1B",
+          color: "#FFFFFF",
+          weight: 2.5,
+          opacity: 1,
+          fillOpacity: 0.95
+        }).addTo(regMapInstance);
+      } else {
+        regMarker.setLatLng([lat, lng]);
+      }
+      if (pan) {
+        regMapInstance.setView([lat, lng], 13);
+      }
+    }
+
+    function isDefaultKecamatanCoord(latStr, lngStr) {
+      const lat = parseFloat(String(latStr || "").replace(",", "."));
+      const lng = parseFloat(String(lngStr || "").replace(",", "."));
+      if (isNaN(lat) || isNaN(lng)) return true;
+      return Object.values(KECAMATAN_COORDS).some(c =>
+        Math.abs(c.lat - lat) < 0.0002 && Math.abs(c.lng - lng) < 0.0002
+      );
+    }
+
+    function onKecamatanChange() {
+      const kec = document.getElementById("reg-kecamatan").value;
+      if (!kec || !KECAMATAN_COORDS[kec]) return;
+      const curLat = document.getElementById("reg-lat").value.trim();
+      const curLng = document.getElementById("reg-lng").value.trim();
+      if ((curLat !== "" && curLng !== "") && !isDefaultKecamatanCoord(curLat, curLng)) {
+        document.getElementById("gps-status").textContent = `Koordinat khusus (${curLat}, ${curLng}) tetap dipertahankan. Klik peta mini bila ingin memindahkan titik.`;
+        return;
+      }
+      const c = KECAMATAN_COORDS[kec];
+      document.getElementById("reg-lat").value = c.lat;
+      document.getElementById("reg-lng").value = c.lng;
+      setRegPin(c.lat, c.lng, true);
+      document.getElementById("gps-status").textContent = `Koordinat diarahkan ke pusat Kec. ${kec}. Klik peta bila ingin menggeser titik.`;
+    }
+
+    function handleCoordPasteOrInput() {
+      const latEl = document.getElementById("reg-lat");
+      const lngEl = document.getElementById("reg-lng");
+      const val = latEl.value.trim();
+      if (val.includes(",")) {
+        const parts = val.split(",").map(s => s.trim());
+        if (parts.length >= 2 && !isNaN(parseFloat(parts[0])) && !isNaN(parseFloat(parts[1]))) {
+          latEl.value = parseFloat(parts[0]).toFixed(6);
+          lngEl.value = parseFloat(parts[1]).toFixed(6);
+          document.getElementById("gps-status").textContent = "Koordinat dari Google Maps berhasil dipisah otomatis.";
+        }
+      }
+      syncRegMapFromInputs();
+    }
+
+    function syncRegMapFromInputs() {
+      const lat = parseFloat(document.getElementById("reg-lat").value.replace(",", "."));
+      const lng = parseFloat(document.getElementById("reg-lng").value.replace(",", "."));
+      if (!isNaN(lat) && !isNaN(lng)) {
+        setRegPin(lat, lng, true);
+      }
+    }
+
+    /* ================= CEK KESIAPAN IZIN ================= */
+    function evaluateIzin() {
+      const sektor = document.getElementById("izin-sektor").value;
+      const simpan = document.getElementById("izin-simpan").value;
+      const hasNib = document.getElementById("izin-punya-nib").checked;
+      const hasHalal = document.getElementById("izin-punya-halal").checked;
+      const hasPirt = document.getElementById("izin-punya-pirt").checked;
+      const hasHaki = document.getElementById("izin-punya-haki").checked;
+      const target = document.getElementById("izin-target").value;
+
+      const recs = [];
+      if (!hasNib) {
+        recs.push({ tag: "Wajib Dasar", title: "NIB (OSS-RBA)", desc: "Dasar identitas legalitas usaha dan syarat utama bergabung ke etalase SiSaji. Gratis melalui oss.go.id atau pendampingan MPP Bangka." });
+      }
+      if ((sektor === "pangan" || sektor === "kosmetik") && !hasHalal) {
+        recs.push({ tag: "Prioritas", title: "Sertifikat Halal", desc: "Penting untuk meningkatkan kepercayaan konsumen, syarat pasok konsumsi rapat OPD, serta kanal Pasar Halal." });
+      }
+      if (sektor === "pangan" && simpan === "panjang" && !hasPirt) {
+        recs.push({ tag: "Standar Produk", title: "SPP-IRT / BPOM MD", desc: "Produk pangan kemasan dengan daya simpan lebih dari 7 hari umumnya memerlukan izin edar PIRT (skala industri rumah tangga) atau BPOM sesuai jenis produknya." });
+      }
+      if (sektor === "kosmetik" && !hasPirt) {
+        recs.push({ tag: "Izin Edar", title: "Notifikasi BPOM", desc: "Produk kosmetik/herbal umumnya membutuhkan izin edar resmi BPOM sebelum dipasarkan luas." });
+      }
+      if ((target === "ritel" || target === "opd") && !hasHaki) {
+        recs.push({ tag: "Penguatan Merek", title: "Pendaftaran Merek (HAKI)", desc: "Melindungi nama merek dagang dan meningkatkan kredibilitas saat menawarkan kemitraan ke toko oleh-oleh, hotel, atau investor." });
+      }
+
+      const doneCount = [hasNib, hasHalal, hasPirt, hasHaki].filter(Boolean).length;
+      const scorePct = Math.round((doneCount / 4) * 100);
+      const box = document.getElementById("izin-result");
+      box.classList.remove("hidden");
+
+      const listHtml = recs.length
+        ? recs.map(r => `
+            <div class="p-3.5 rounded-xl bg-cream border border-stone-200 flex gap-3 items-start">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-maroon text-white shrink-0 mt-0.5">${esc(r.tag)}</span>
+              <div>
+                <div class="font-bold text-sm text-ink">${esc(r.title)}</div>
+                <p class="text-xs text-muted mt-0.5 leading-relaxed">${esc(r.desc)}</p>
+              </div>
+            </div>`).join("")
+        : `<div class="p-4 rounded-xl bg-emerald-50 border border-emeraldBangka text-sm font-semibold text-emeraldBangka">Legalitas dasar usaha Anda sudah sangat lengkap dan siap naik ke kanal Siap Mitra!</div>`;
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between text-sm">
+          <span class="font-bold text-ink">Skor Kelengkapan Legalitas Umum</span>
+          <span class="font-extrabold text-emeraldBangka">${scorePct}% (${doneCount}/4)</span>
+        </div>
+        <div class="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
+          <div class="h-full bg-emeraldBangka transition-all" style="width:${scorePct}%"></div>
+        </div>
+        <div class="space-y-2.5 pt-2">${listHtml}</div>
+        <p class="text-[11px] text-muted pt-1">*Hasil ini merupakan panduan awal umum. Ketentuan detail mengikuti klasifikasi KBLI dan risiko usaha pada sistem OSS-RBA.</p>
+        <button onclick="openDaftarTab('form')" class="mt-2 px-5 py-2.5 rounded-xl bg-gold text-ink font-bold text-xs">Lanjut Daftar ke SiSaji →</button>`;
+    }
+
+    /* ================= DAFTAR & CEK STATUS ================= */
+    function openDaftarTab(tab) {
+      switchView("daftar");
+      const isForm = tab === "form";
+      document.getElementById("daftar-panel-form").classList.toggle("hidden", !isForm);
+      document.getElementById("daftar-panel-status").classList.toggle("hidden", isForm);
+      document.getElementById("tab-btn-form").className = isForm
+        ? "px-5 py-2 rounded-lg text-sm font-bold bg-maroon text-white"
+        : "px-5 py-2 rounded-lg text-sm font-bold text-muted";
+      document.getElementById("tab-btn-status").className = !isForm
+        ? "px-5 py-2 rounded-lg text-sm font-bold bg-maroon text-white"
+        : "px-5 py-2 rounded-lg text-sm font-bold text-muted";
+      if (isForm) setTimeout(initOrRefreshRegMap, 150);
+    }
+
+    function getGPSLocation() {
+      const info = document.getElementById("gps-status");
+      if (window.location.protocol === "file:") {
+        info.textContent = "Tombol GPS otomatis aktif setelah tayang di GitHub Pages (https://). Selama uji coba di komputer, klik langsung titik lokasi pada peta mini di bawah.";
+        showToast("GPS diblokir browser di file lokal. Gunakan peta mini.");
+        return;
+      }
+      if (!navigator.geolocation) {
+        info.textContent = "Browser ini tidak mendukung GPS.";
+        return;
+      }
+      info.textContent = "Mengambil koordinat GPS...";
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const lat = pos.coords.latitude.toFixed(6);
+          const lng = pos.coords.longitude.toFixed(6);
+          document.getElementById("reg-lat").value = lat;
+          document.getElementById("reg-lng").value = lng;
+          setRegPin(parseFloat(lat), parseFloat(lng), true);
+          info.textContent = "Koordinat GPS berhasil diisi otomatis.";
+        },
+        () => {
+          info.textContent = "Gagal membaca GPS. Pastikan izin lokasi browser aktif, atau klik titik lokasi langsung di peta mini.";
+          onKecamatanChange();
+        }
+      );
+    }
+
+    function handlePhotoSlot(e, slotIdx) {
+      const input = e.target;
+      const file = input.files[0];
+      const info = document.getElementById("foto-info-" + slotIdx);
+      const preview = document.getElementById("reg-foto-preview-" + slotIdx);
+      const placeholder = document.getElementById("reg-foto-placeholder-" + slotIdx);
+      const clearBtn = document.getElementById("reg-foto-clear-" + slotIdx);
+
+      if (!file) {
+        if (!photoSlotsState[slotIdx].existingUrl) clearPhotoSlot(slotIdx);
+        return;
+      }
+
+      const fileType = String(file.type || "").toLowerCase();
+      const validExt = /\.(jpe?g|png|webp)$/i.test(file.name || "");
+      if (!ALLOWED_IMAGE_MIMES.includes(fileType) && !validExt) {
+        input.value = "";
+        info.textContent = "Format ditolak. Hanya boleh JPG, PNG, atau WebP.";
+        info.className = "text-[10px] text-maroon font-semibold min-h-[14px]";
+        showToast("Format file harus gambar JPG, PNG, atau WebP.");
+        return;
+      }
+
+      if (file.size > MAX_RAW_FILE_BYTES) {
+        const mb = (file.size / (1024 * 1024)).toFixed(1);
+        input.value = "";
+        info.textContent = `Ukuran file (${mb} MB) melebihi batas maks. 5 MB.`;
+        info.className = "text-[10px] text-maroon font-semibold min-h-[14px]";
+        showToast(`Ukuran foto terlalu besar (${mb} MB). Maksimal 5 MB.`);
+        return;
+      }
+
+      info.className = "text-[10px] text-muted min-h-[14px]";
+      info.textContent = "Memproses & mengompresi...";
+
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 800;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+          photoSlotsState[slotIdx] = { existingUrl: "", newBase64: dataUrl };
+          preview.src = dataUrl;
+          preview.classList.remove("hidden");
+          placeholder.classList.add("hidden");
+          clearBtn.classList.remove("hidden");
+          const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
+          info.textContent = `Siap (${canvas.width}×${canvas.height} px, ±${kb} KB)`;
+          info.className = "text-[10px] text-emeraldBangka font-semibold min-h-[14px]";
+        };
+        img.onerror = () => {
+          input.value = "";
+          info.textContent = "File gambar rusak atau tidak dapat dibaca.";
+          info.className = "text-[10px] text-maroon font-semibold min-h-[14px]";
+          showToast("File gambar tidak dapat dibaca.");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setExistingPhotoSlot(slotIdx, url) {
+      const input = document.getElementById("reg-foto-" + slotIdx);
+      const preview = document.getElementById("reg-foto-preview-" + slotIdx);
+      const placeholder = document.getElementById("reg-foto-placeholder-" + slotIdx);
+      const clearBtn = document.getElementById("reg-foto-clear-" + slotIdx);
+      const info = document.getElementById("foto-info-" + slotIdx);
+      if (!url) { clearPhotoSlot(slotIdx); return; }
+      photoSlotsState[slotIdx] = { existingUrl: url, newBase64: "" };
+      if (input) input.value = "";
+      if (preview) {
+        preview.src = url;
+        preview.onerror = function() { this.src = FALLBACK_IMG; };
+        preview.classList.remove("hidden");
+      }
+      if (placeholder) placeholder.classList.add("hidden");
+      if (clearBtn) clearBtn.classList.remove("hidden");
+      if (info) {
+        info.textContent = "Foto lama tersimpan (biarkan jika tetap dipakai)";
+        info.className = "text-[10px] text-sky-800 font-semibold min-h-[14px]";
+      }
+    }
+
+    function clearPhotoSlot(slotIdx) {
+      photoSlotsState[slotIdx] = { existingUrl: "", newBase64: "" };
+      const input = document.getElementById("reg-foto-" + slotIdx);
+      const preview = document.getElementById("reg-foto-preview-" + slotIdx);
+      const placeholder = document.getElementById("reg-foto-placeholder-" + slotIdx);
+      const clearBtn = document.getElementById("reg-foto-clear-" + slotIdx);
+      const info = document.getElementById("foto-info-" + slotIdx);
+      if (input) input.value = "";
+      if (preview) { preview.src = ""; preview.classList.add("hidden"); }
+      if (placeholder) placeholder.classList.remove("hidden");
+      if (clearBtn) clearBtn.classList.add("hidden");
+      if (info) { info.textContent = ""; info.className = "text-[10px] text-muted min-h-[14px]"; }
+    }
+
+    function normalizeLegacyCategoryForForm(rawKat) {
+      const val = String(rawKat || "").trim();
+      if (KATEGORI_LIST.includes(val)) return val;
+      for (const [modern, aliases] of Object.entries(KATEGORI_ALIASES)) {
+        if (aliases.includes(val)) return modern;
+      }
+      return "";
+    }
+
+    function enterRevisionMode(item, verifiedNib) {
+      activeRevisionId = item.id;
+      activeRevisionNib = verifiedNib;
+
+      document.getElementById("ticket-card").classList.add("hidden");
+      document.getElementById("form-daftar-umkm").classList.remove("hidden");
+      document.getElementById("revision-banner").classList.remove("hidden");
+      document.getElementById("rev-banner-id").textContent = item.id;
+      document.getElementById("rev-banner-note").textContent = item.catatanAdmin || "Silakan lengkapi atau perbaiki data usaha Anda.";
+
+      const nibEl = document.getElementById("reg-nib");
+      nibEl.value = verifiedNib;
+      nibEl.readOnly = true;
+      nibEl.classList.add("bg-stone-100", "text-muted");
+      document.getElementById("reg-nib-lock-hint").classList.remove("hidden");
+
+      document.getElementById("reg-wa").value = item.noWhatsApp || "";
+      document.getElementById("reg-usaha").value = item.namaUsaha || "";
+      document.getElementById("reg-pemilik").value = item.namaPemilik || "";
+      document.getElementById("reg-kecamatan").value = item.kecamatan || "";
+      document.getElementById("reg-kategori").value = normalizeLegacyCategoryForForm(item.kategori);
+      document.getElementById("reg-alamat").value = item.alamatUsaha || "";
+      document.getElementById("reg-produk").value = item.namaProduk || "";
+      document.getElementById("reg-harga").value = item.kisaranHarga || "";
+      document.getElementById("reg-deskripsi").value = item.deskripsi || "";
+      document.getElementById("desc-counter").textContent = (item.deskripsi || "").length + "/200";
+      document.getElementById("reg-kapasitas").value = item.kapasitasPasok || "";
+
+      const legals = String(item.legalitas || "").split(",").map(s => s.trim());
+      document.querySelectorAll('input[name="reg-legal"]').forEach(cb => {
+        cb.checked = legals.includes(cb.value);
+      });
+
+      const tipe = item.tipeTitik === "TOKO_FISIK" ? "TOKO_FISIK" : "UMUM_KECAMATAN";
+      document.querySelectorAll('input[name="reg-tipe-titik"]').forEach(r => {
+        r.checked = (r.value === tipe);
+      });
+
+      document.getElementById("reg-lat").value = item.lat !== "" && item.lat !== undefined ? item.lat : "";
+      document.getElementById("reg-lng").value = item.lng !== "" && item.lng !== undefined ? item.lng : "";
+      document.getElementById("gps-status").textContent = "Data lama telah dimuat. Silakan ubah bagian yang perlu diperbaiki.";
+
+      const existingPhotos = getPhotoList(item);
+      [0, 1, 2].forEach(idx => {
+        if (existingPhotos[idx]) setExistingPhotoSlot(idx, existingPhotos[idx]);
+        else clearPhotoSlot(idx);
+      });
+
+      document.getElementById("btn-submit-daftar").textContent = `Kirim Perbaikan Data (${item.id})`;
+      openDaftarTab("form");
+      setTimeout(() => {
+        initOrRefreshRegMap();
+        syncRegMapFromInputs();
+      }, 180);
+      showToast(`Formulir revisi untuk ${item.id} siap diperbaiki.`);
+    }
+
+    function cancelRevisionMode() {
+      activeRevisionId = "";
+      activeRevisionNib = "";
+      document.getElementById("revision-banner").classList.add("hidden");
+      const nibEl = document.getElementById("reg-nib");
+      nibEl.readOnly = false;
+      nibEl.classList.remove("bg-stone-100", "text-muted");
+      document.getElementById("reg-nib-lock-hint").classList.add("hidden");
+      document.getElementById("btn-submit-daftar").textContent = "Kirim Pendaftaran UMKM";
+      resetDaftarForm();
+      showToast("Kembali ke mode pendaftaran UMKM baru.");
+    }
+
+    async function openRevisionFromStatus(idUmkm) {
+      const nibInput = document.getElementById("rev-verify-nib");
+      const msgEl = document.getElementById("rev-verify-msg");
+      const btn = document.getElementById("btn-open-revision");
+      const nib = String(nibInput ? nibInput.value : "").replace(/\D/g, "");
+
+      if (nib.length !== 13) {
+        if (msgEl) msgEl.textContent = "Masukkan 13 digit NIB sesuai pendaftaran awal.";
+        return showToast("NIB verifikasi wajib 13 digit angka.");
+      }
+
+      if (msgEl) msgEl.textContent = "";
+      if (btn) { btn.disabled = true; btn.textContent = "Memverifikasi..."; }
+
+      try {
+        let item = null;
+        if (GAS_URL) {
+          const r = await apiCall({ action: "getRevisionData", idUmkm, nib });
+          if (!r.ok) {
+            if (msgEl) msgEl.textContent = r.message || "Verifikasi gagal.";
+            return showToast(r.message || "Verifikasi gagal.");
+          }
+          item = r.item;
+        } else {
+          const found = getDemoDB().items.find(x => x.id.toUpperCase() === idUmkm.toUpperCase());
+          if (!found) {
+            if (msgEl) msgEl.textContent = "Tiket tidak ditemukan.";
+            return;
+          }
+          if (found.statusKurasi !== "REVISI") {
+            if (msgEl) msgEl.textContent = "Tiket ini tidak dalam status REVISI.";
+            return;
+          }
+          if (String(found.nib || "").replace(/\D/g, "") !== nib) {
+            if (msgEl) msgEl.textContent = "NIB tidak cocok dengan pendaftar tiket ini.";
+            return showToast("NIB tidak cocok.");
+          }
+          item = found;
+        }
+        enterRevisionMode(item, nib);
+      } catch (_) {
+        if (msgEl) msgEl.textContent = "Gagal terhubung ke server Apps Script.";
+        showToast("Gagal terhubung ke server Apps Script.");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Buka Formulir Revisi"; }
+      }
+    }
+
+    async function handleDaftarSubmit(e) {
+      e.preventDefault();
+      const isRevision = Boolean(activeRevisionId);
+      const nib = isRevision ? activeRevisionNib : document.getElementById("reg-nib").value.replace(/\D/g, "");
+      if (nib.length !== 13) return showToast("NIB wajib 13 digit angka.");
+
+      const slot0 = photoSlotsState[0];
+      if (!slot0.newBase64 && !slot0.existingUrl) {
+        return showToast("Mohon unggah minimal Foto 1 (Foto Utama produk).");
+      }
+
+      const activeSlots = photoSlotsState.filter(s => s.newBase64 || s.existingUrl);
+      const legalArr = Array.from(document.querySelectorAll('input[name="reg-legal"]:checked')).map(c => c.value);
+      const tipeTitik = document.querySelector('input[name="reg-tipe-titik"]:checked').value;
+      const kec = document.getElementById("reg-kecamatan").value;
+      const defCoord = KECAMATAN_COORDS[kec] || { lat: -1.88, lng: 106.00 };
+
+      const commonFields = {
+        nib,
+        noWhatsApp: document.getElementById("reg-wa").value,
+        namaUsaha: document.getElementById("reg-usaha").value.trim(),
+        namaPemilik: document.getElementById("reg-pemilik").value.trim(),
+        kecamatan: kec,
+        alamatUsaha: document.getElementById("reg-alamat").value.trim(),
+        kategori: document.getElementById("reg-kategori").value,
+        namaProduk: document.getElementById("reg-produk").value.trim(),
+        kisaranHarga: document.getElementById("reg-harga").value.trim(),
+        deskripsi: document.getElementById("reg-deskripsi").value.trim(),
+        legalitas: legalArr.length ? legalArr.join(", ") : "Belum Ada",
+        kapasitasPasok: document.getElementById("reg-kapasitas").value.trim(),
+        tipeTitik,
+        lat: document.getElementById("reg-lat").value.trim() || defCoord.lat,
+        lng: document.getElementById("reg-lng").value.trim() || defCoord.lng
+      };
+
+      const payload = isRevision
+        ? {
+            action: "submitRevision",
+            idUmkm: activeRevisionId,
+            ...commonFields,
+            photoSlots: photoSlotsState.map(s => s.newBase64 ? { newBase64: s.newBase64 } : (s.existingUrl ? { keepUrl: s.existingUrl } : {}))
+          }
+        : {
+            action: "submitUMKM",
+            ...commonFields,
+            fotosBase64: activeSlots.map(s => s.newBase64).filter(Boolean),
+            fotoBase64: (activeSlots[0] && activeSlots[0].newBase64) || ""
+          };
+
+      const btn = document.getElementById("btn-submit-daftar");
+      btn.disabled = true;
+      btn.textContent = isRevision
+        ? `Menyimpan revisi (${activeSlots.length} foto)...`
+        : `Mengirim pendaftaran (${activeSlots.length} foto)...`;
+
+      try {
+        let ticket = null;
+        if (GAS_URL) {
+          const r = await apiCall(payload);
+          if (!r.ok) { showToast(r.message || "Gagal mengirim data."); return; }
+          ticket = r.ticket;
+        } else {
+          const db = getDemoDB();
+          const ts = nowWibString();
+          const demoPhotos = activeSlots.map(s => s.newBase64 || s.existingUrl).filter(Boolean);
+          const finalDemoPhotos = demoPhotos.length ? demoPhotos : [makePlaceholderSvg(commonFields.namaProduk, "#991B1B", "#7F1D1D")];
+
+          if (isRevision) {
+            const target = db.items.find(x => x.id === activeRevisionId);
+            if (!target || target.statusKurasi !== "REVISI") {
+              showToast("Tiket tidak lagi berstatus REVISI.");
+              return;
+            }
+            Object.assign(target, {
+              namaUsaha: commonFields.namaUsaha,
+              namaPemilik: commonFields.namaPemilik,
+              kecamatan: commonFields.kecamatan,
+              alamatUsaha: commonFields.alamatUsaha,
+              kategori: commonFields.kategori,
+              namaProduk: commonFields.namaProduk,
+              deskripsi: commonFields.deskripsi,
+              kisaranHarga: commonFields.kisaranHarga,
+              legalitas: commonFields.legalitas,
+              noWhatsApp: normalizeWA(commonFields.noWhatsApp),
+              fotoUrl: finalDemoPhotos[0],
+              fotoUrls: finalDemoPhotos,
+              statusKurasi: "MENUNGGU",
+              catatanAdmin: "",
+              tglVerifikasiWib: "",
+              lat: parseFloat(commonFields.lat),
+              lng: parseFloat(commonFields.lng),
+              tipeTitik: commonFields.tipeTitik,
+              kapasitasPasok: commonFields.kapasitasPasok
+            });
+            db.logs.unshift({
+              timestampWib: ts, id: target.id, statusLama: "REVISI", statusBaru: "MENUNGGU",
+              namaKurator: "Pemohon (Revisi Mandiri)", catatan: "Data diperbaiki pemohon secara mandiri"
+            });
+            saveDemoDB(db);
+            ticket = { id: target.id, namaUsaha: target.namaUsaha, timestampWib: ts, statusKurasi: "MENUNGGU", isRevision: true };
+          } else {
+            const year = new Date().getFullYear();
+            const nextNum = db.items.length + 1;
+            const id = `UMKM-${year}-${String(nextNum).padStart(4, "0")}`;
+            db.items.unshift({
+              id, timestampWib: ts, nib, namaUsaha: commonFields.namaUsaha, namaPemilik: commonFields.namaPemilik,
+              kecamatan: commonFields.kecamatan, alamatUsaha: commonFields.alamatUsaha, kategori: commonFields.kategori,
+              namaProduk: commonFields.namaProduk, deskripsi: commonFields.deskripsi, kisaranHarga: commonFields.kisaranHarga,
+              legalitas: commonFields.legalitas, noWhatsApp: normalizeWA(commonFields.noWhatsApp), linkMarketplace: "",
+              fotoUrl: finalDemoPhotos[0],
+              fotoUrls: finalDemoPhotos,
+              kelasUsaha: "Pemula", labelKhusus: "", statusKurasi: "MENUNGGU", catatanAdmin: "", tglVerifikasiWib: "",
+              lat: parseFloat(commonFields.lat), lng: parseFloat(commonFields.lng),
+              tipeTitik: commonFields.tipeTitik, kapasitasPasok: commonFields.kapasitasPasok
+            });
+            saveDemoDB(db);
+            ticket = { id, namaUsaha: commonFields.namaUsaha, timestampWib: ts, statusKurasi: "MENUNGGU", isRevision: false };
+          }
+        }
+
+        // Bersihkan state revisi setelah berhasil
+        activeRevisionId = "";
+        activeRevisionNib = "";
+        document.getElementById("revision-banner").classList.add("hidden");
+        const nibEl = document.getElementById("reg-nib");
+        nibEl.readOnly = false;
+        nibEl.classList.remove("bg-stone-100", "text-muted");
+        document.getElementById("reg-nib-lock-hint").classList.add("hidden");
+
+        document.getElementById("ticket-eyebrow").textContent = ticket.isRevision ? "Revisi Berhasil Dikirim" : "Pendaftaran Berhasil";
+        document.getElementById("ticket-title").textContent = ticket.isRevision ? "Tiket Kembali ke Antrean Kurasi" : "Tiket Antrean Kurasi SiSaji";
+        document.getElementById("form-daftar-umkm").classList.add("hidden");
+        document.getElementById("ticket-id").textContent = ticket.id;
+        document.getElementById("ticket-meta").textContent = `${ticket.namaUsaha} • ${ticket.timestampWib} WIB • Status: ${ticket.statusKurasi}`;
+        document.getElementById("ticket-card").classList.remove("hidden");
+        showToast(ticket.isRevision ? "Perbaikan data berhasil dikirim ulang!" : "Pendaftaran berhasil dikirim!");
+      } catch (err) {
+        showToast("Terjadi kesalahan koneksi ke Google Apps Script.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = activeRevisionId ? `Kirim Perbaikan Data (${activeRevisionId})` : "Kirim Pendaftaran UMKM";
+      }
+    }
+
+    function copyTicket() {
+      const code = document.getElementById("ticket-id").textContent;
+      navigator.clipboard?.writeText(code);
+      showToast("Kode tiket disalin: " + code);
+    }
+
+    function resetDaftarForm() {
+      activeRevisionId = "";
+      activeRevisionNib = "";
+      document.getElementById("revision-banner").classList.add("hidden");
+      const nibEl = document.getElementById("reg-nib");
+      nibEl.readOnly = false;
+      nibEl.classList.remove("bg-stone-100", "text-muted");
+      document.getElementById("reg-nib-lock-hint").classList.add("hidden");
+      document.getElementById("btn-submit-daftar").textContent = "Kirim Pendaftaran UMKM";
+
+      document.getElementById("form-daftar-umkm").reset();
+      [0, 1, 2].forEach(clearPhotoSlot);
+      document.getElementById("gps-status").textContent = "";
+      document.getElementById("desc-counter").textContent = "0/200";
+      if (regMarker && regMapInstance) {
+        regMapInstance.removeLayer(regMarker);
+        regMarker = null;
+      }
+      document.getElementById("ticket-card").classList.add("hidden");
+      document.getElementById("form-daftar-umkm").classList.remove("hidden");
+      setTimeout(initOrRefreshRegMap, 150);
+    }
+
+    async function handleCheckStatus(e) {
+      e.preventDefault();
+      const q = document.getElementById("status-query").value.trim().toUpperCase();
+      const box = document.getElementById("status-result");
+      box.innerHTML = `<p class="text-xs text-muted">Memeriksa tiket...</p>`;
+
+      let result = null, errMsg = "";
+      try {
+        if (GAS_URL) {
+          const r = await apiCall({ action: "checkStatus", idUmkm: q });
+          if (r.ok) result = r.result; else errMsg = r.message;
+        } else {
+          const found = getDemoDB().items.find(x => x.id.toUpperCase() === q);
+          if (found) result = found; else errMsg = `Kode tiket ${q} tidak ditemukan.`;
+        }
+      } catch (_) {
+        errMsg = "Gagal terhubung ke server Apps Script.";
+      }
+
+      if (!result) {
+        box.innerHTML = `<div class="p-4 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-maroon">${esc(errMsg)}</div>`;
+        return;
+      }
+
+      const revisionBoxHtml = result.statusKurasi === "REVISI" ? `
+        <div class="mt-3 p-3.5 rounded-xl bg-amber-50 border border-amber-300 space-y-2.5">
+          <div>
+            <div class="font-extrabold text-amber-950 text-xs">Perbaiki Data Secara Mandiri (Tanpa Daftar Baru)</div>
+            <p class="text-[11px] text-amber-900 mt-0.5">Masukkan <strong>13 digit NIB</strong> pendaftaran Anda untuk membuka formulir perbaikan tiket <strong>${esc(result.id)}</strong>.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="rev-verify-nib" maxlength="13" inputmode="numeric" placeholder="Masukkan 13 digit NIB Anda"
+              class="flex-1 px-3.5 py-2 rounded-lg border border-amber-300 bg-white text-xs focus:outline-none focus:border-maroon" />
+            <button id="btn-open-revision" type="button" onclick="openRevisionFromStatus('${esc(result.id)}')"
+              class="px-4 py-2 rounded-lg bg-maroon hover:bg-maroonDark text-white font-bold text-xs shrink-0 transition">
+              Buka Formulir Revisi →
+            </button>
+          </div>
+          <p id="rev-verify-msg" class="text-[11px] font-semibold text-maroon"></p>
+        </div>` : "";
+
+      box.innerHTML = `
+        <div class="p-4 rounded-xl bg-cream border border-stone-200 space-y-2 text-xs">
+          <div class="flex justify-between items-center gap-2">
+            <span class="font-extrabold text-ink text-sm">${esc(result.id)} — ${esc(result.namaUsaha)}</span>
+            <span class="px-2.5 py-1 rounded-full font-bold shrink-0 ${statusBadgeClass(result.statusKurasi)}">${esc(result.statusKurasi)}</span>
+          </div>
+          <div class="text-muted">Kec. ${esc(result.kecamatan)} • ${esc(result.kategori)} • Daftar: ${esc(result.timestampWib)} WIB</div>
+          <div class="text-muted">Kelas: <strong class="text-ink">${esc(result.kelasUsaha || 'Pemula')}</strong> • Label: <strong class="text-ink">${esc(result.labelKhusus || '-')}</strong></div>
+          ${result.catatanAdmin ? `<div class="p-2.5 rounded-lg bg-white border border-stone-200"><strong class="text-maroon">Catatan Admin:</strong> ${esc(result.catatanAdmin)}</div>` : ''}
+          ${result.tglVerifikasiWib ? `<div class="text-[11px] text-muted">Diverifikasi: ${esc(result.tglVerifikasiWib)} WIB</div>` : ''}
+          ${revisionBoxHtml}
+        </div>`;
+    }
+
+    /* ================= ADMIN PANEL ================= */
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const pw = document.getElementById("admin-password").value;
+      const btn = document.getElementById("btn-admin-login");
+      btn.disabled = true; btn.textContent = "Memeriksa...";
+
+      try {
+        if (GAS_URL) {
+          const r = await apiCall({ action: "adminLogin", password: pw });
+          if (!r.ok) return showToast(r.message || "Kata sandi salah.");
+          adminPasswordCache = pw;
+          adminItems = r.items || [];
+          adminLogs = r.logs || [];
+          adminStats = r.stats || [];
+        } else {
+          if (pw !== "admin123") return showToast("Kata sandi demo salah.");
+          adminPasswordCache = pw;
+          refreshAdminFromDemo();
+        }
+        document.getElementById("admin-login-box").classList.add("hidden");
+        document.getElementById("admin-dashboard").classList.remove("hidden");
+        renderAdminFilters();
+        renderAdminTable();
+        renderAdminLogs();
+        renderAdminStats();
+      } catch (_) {
+        showToast("Gagal terhubung ke Apps Script.");
+      } finally {
+        btn.disabled = false; btn.textContent = "Masuk Panel Admin";
+      }
+    }
+
+    function refreshAdminFromDemo() {
+      const db = getDemoDB();
+      adminItems = db.items;
+      adminLogs = db.logs;
+      adminStats = db.stats;
+    }
+
+    function logoutAdmin() {
+      adminPasswordCache = "";
+      document.getElementById("admin-password").value = "";
+      document.getElementById("admin-dashboard").classList.add("hidden");
+      document.getElementById("admin-login-box").classList.remove("hidden");
+    }
+
+    function switchAdminTab(tab) {
+      ["data", "log", "stat"].forEach(t => {
+        document.getElementById("adm-panel-" + t).classList.toggle("hidden", t !== tab);
+        document.getElementById("adm-tab-" + t).className = t === tab
+          ? "px-4 py-2 rounded-lg text-xs font-bold bg-maroon text-white"
+          : "px-4 py-2 rounded-lg text-xs font-bold text-muted";
+      });
+    }
+
+    function renderAdminFilters() {
+      const statuses = ["MENUNGGU", "TAYANG", "REVISI", "DITOLAK", "SEMUA"];
+      document.getElementById("admin-status-filters").innerHTML = statuses.map(s => {
+        const cnt = s === "SEMUA" ? adminItems.length : adminItems.filter(x => x.statusKurasi === s).length;
+        const active = adminFilterStatus === s;
+        return `<button onclick="adminFilterStatus='${s}'; renderAdminFilters(); renderAdminTable();"
+          class="px-3 py-1.5 rounded-lg text-[11px] font-bold border ${active ? 'bg-maroon text-white border-maroon' : 'bg-white text-muted border-stone-200'}">
+          ${s} (${cnt})
+        </button>`;
+      }).join("");
+    }
+
+    function renderAdminTable() {
+      const q = document.getElementById("admin-search").value.toLowerCase().trim();
+      const rows = adminItems.filter(x => {
+        if (adminFilterStatus !== "SEMUA" && x.statusKurasi !== adminFilterStatus) return false;
+        if (q && !(x.id + " " + x.namaUsaha + " " + x.namaProduk + " " + x.kecamatan).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById("admin-table-body").innerHTML = rows.length ? rows.map(x => `
+        <tr class="hover:bg-cream/60">
+          <td class="py-3 pr-3 font-bold text-maroon whitespace-nowrap">${esc(x.id)}</td>
+          <td class="py-3 pr-3"><div class="font-bold text-ink">${esc(x.namaUsaha)}</div><div class="text-muted">${esc(x.namaProduk)}</div></td>
+          <td class="py-3 pr-3 whitespace-nowrap">${esc(x.kecamatan)}</td>
+          <td class="py-3 pr-3"><div class="font-semibold">${esc(x.kelasUsaha)}</div><div class="text-[11px] text-muted">${esc(x.labelKhusus || '-')}</div></td>
+          <td class="py-3 pr-3"><span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${statusBadgeClass(x.statusKurasi)}">${esc(x.statusKurasi)}</span></td>
+          <td class="py-3 text-right"><button onclick="openKurasiModal('${esc(x.id)}')" class="px-3 py-1.5 rounded-lg bg-ink text-white font-bold text-[11px] hover:bg-maroon">Periksa</button></td>
+        </tr>`).join("") : `<tr><td colspan="6" class="py-8 text-center text-muted">Tidak ada data pada filter ini.</td></tr>`;
+    }
+
+    function openKurasiModal(id) {
+      const item = adminItems.find(x => x.id === id);
+      if (!item) return;
+      activeKurasiItem = item;
+      document.getElementById("km-id").textContent = item.id;
+      document.getElementById("km-usaha").textContent = item.namaUsaha;
+
+      const photos = getPhotoList(item);
+      const mainImg = document.getElementById("km-img");
+      const kmThumbs = document.getElementById("km-thumbs");
+      mainImg.src = photos[0] || FALLBACK_IMG;
+      mainImg.onerror = function() { this.src = FALLBACK_IMG; };
+      if (photos.length > 1) {
+        kmThumbs.classList.remove("hidden");
+        kmThumbs.innerHTML = photos.map((u, idx) => `
+          <button type="button" onclick="selectKurasiPhoto('${esc(u)}')" class="w-12 h-11 rounded-lg overflow-hidden bg-stone-100 border border-stone-300 hover:border-maroon shrink-0">
+            <img src="${esc(u)}" alt="Foto ${idx + 1}" onerror="this.src='${FALLBACK_IMG}'" class="w-full h-full object-contain" />
+          </button>`).join("");
+      } else {
+        kmThumbs.classList.add("hidden");
+        kmThumbs.innerHTML = "";
+      }
+
+      document.getElementById("km-produk").textContent = item.namaProduk;
+      document.getElementById("km-harga").textContent = item.kisaranHarga;
+      document.getElementById("km-pemilik").textContent = item.namaPemilik;
+      document.getElementById("km-wa").textContent = item.noWhatsApp;
+      document.getElementById("km-nib").textContent = item.nib;
+      document.getElementById("km-legal").textContent = item.legalitas;
+      document.getElementById("km-alamat").textContent = `${item.alamatUsaha}, Kec. ${item.kecamatan}`;
+      document.getElementById("km-desc").textContent = item.deskripsi;
+      document.getElementById("km-kelas").value = item.kelasUsaha || "Pemula";
+      document.getElementById("km-status").value = item.statusKurasi || "MENUNGGU";
+      document.getElementById("km-tipe-titik").value = item.tipeTitik || "UMUM_KECAMATAN";
+      document.getElementById("km-kapasitas").value = item.kapasitasPasok || "";
+      document.getElementById("km-lat").value = item.lat;
+      document.getElementById("km-lng").value = item.lng;
+      document.getElementById("km-catatan").value = item.catatanAdmin || "";
+      const labels = String(item.labelKhusus || "").split(",").map(s => s.trim());
+      document.querySelectorAll('input[name="km-label"]').forEach(cb => cb.checked = labels.includes(cb.value));
+      document.getElementById("kurasi-modal").classList.remove("hidden");
+    }
+
+    function selectKurasiPhoto(url) {
+      const mainImg = document.getElementById("km-img");
+      mainImg.src = url || FALLBACK_IMG;
+    }
+
+    function closeKurasiModal() {
+      document.getElementById("kurasi-modal").classList.add("hidden");
+    }
+
+    async function saveKurasiDecision() {
+      if (!activeKurasiItem) return;
+      const statusBaru = document.getElementById("km-status").value;
+      const catatan = document.getElementById("km-catatan").value.trim();
+      if ((statusBaru === "REVISI" || statusBaru === "DITOLAK") && !catatan) {
+        return showToast("Mohon isi catatan admin untuk status REVISI / DITOLAK.");
+      }
+      const labelKhusus = Array.from(document.querySelectorAll('input[name="km-label"]:checked')).map(c => c.value).join(", ");
+      const updatePayload = {
+        action: "updateKurasi",
+        password: adminPasswordCache,
+        idUmkm: activeKurasiItem.id,
+        statusKurasi: statusBaru,
+        kelasUsaha: document.getElementById("km-kelas").value,
+        labelKhusus,
+        catatanAdmin: catatan,
+        namaKurator: document.getElementById("km-kurator").value.trim() || "Tim Bidang KUKM",
+        tipeTitik: document.getElementById("km-tipe-titik").value,
+        kapasitasPasok: document.getElementById("km-kapasitas").value.trim(),
+        lat: document.getElementById("km-lat").value.trim(),
+        lng: document.getElementById("km-lng").value.trim()
+      };
+
+      const btn = document.getElementById("btn-save-kurasi");
+      btn.disabled = true; btn.textContent = "Menyimpan...";
+
+      try {
+        if (GAS_URL) {
+          const r = await apiCall(updatePayload);
+          if (!r.ok) return showToast(r.message || "Gagal menyimpan keputusan.");
+          adminItems = r.items || [];
+          adminLogs = r.logs || [];
+          adminStats = r.stats || [];
+        } else {
+          const db = getDemoDB();
+          const target = db.items.find(x => x.id === activeKurasiItem.id);
+          const statusLama = target.statusKurasi;
+          const ts = nowWibString();
+          target.statusKurasi = statusBaru;
+          target.kelasUsaha = updatePayload.kelasUsaha;
+          target.labelKhusus = updatePayload.labelKhusus;
+          target.catatanAdmin = updatePayload.catatanAdmin;
+          target.tipeTitik = updatePayload.tipeTitik;
+          target.kapasitasPasok = updatePayload.kapasitasPasok;
+          target.lat = updatePayload.lat === "" ? "" : parseFloat(updatePayload.lat);
+          target.lng = updatePayload.lng === "" ? "" : parseFloat(updatePayload.lng);
+          target.tglVerifikasiWib = ts;
+          db.logs.unshift({
+            timestampWib: ts, id: target.id, statusLama, statusBaru,
+            namaKurator: updatePayload.namaKurator, catatan: updatePayload.catatanAdmin
+          });
+          saveDemoDB(db);
+          refreshAdminFromDemo();
+        }
+
+        activeKurasiItem = adminItems.find(x => x.id === activeKurasiItem.id) || activeKurasiItem;
+        await loadPublicData();
+        renderAdminFilters();
+        renderAdminTable();
+        renderAdminLogs();
+        renderAdminStats();
+        showToast("Keputusan kurasi tersimpan! Anda bisa langsung kirim notifikasi WA.");
+      } catch (_) {
+        showToast("Gagal menyimpan perubahan ke Google Apps Script.");
+      } finally {
+        btn.disabled = false; btn.textContent = "Simpan Keputusan";
+      }
+    }
+
+    function notifyWAFromAdmin() {
+      if (!activeKurasiItem) return;
+      const wa = normalizeWA(activeKurasiItem.noWhatsApp);
+      const status = document.getElementById("km-status").value;
+      const catatan = document.getElementById("km-catatan").value.trim();
+      const revHint = status === "REVISI"
+        ? `\n\nUntuk memperbaiki data secara mandiri (tanpa daftar baru), buka menu *Daftar → Cek Status Tiket* di portal SiSaji, masukkan kode tiket *${activeKurasiItem.id}* dan 13 digit NIB Anda.`
+        : "";
+      const msg = `Halo ${activeKurasiItem.namaPemilik || activeKurasiItem.namaUsaha}, informasi kurasi *SiSaji DINPMP2KUKM Kab. Bangka* untuk tiket *${activeKurasiItem.id}* (${activeKurasiItem.namaUsaha}):\n\nStatus: *${status}*${catatan ? `\nCatatan: ${catatan}` : ''}${revHint}\n\nTerima kasih.`;
+      window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    }
+
+    function renderAdminLogs() {
+      document.getElementById("admin-log-body").innerHTML = adminLogs.length
+        ? adminLogs.map(l => `
+          <tr>
+            <td class="py-2 pr-3 whitespace-nowrap">${esc(l.timestampWib)}</td>
+            <td class="py-2 pr-3 font-bold text-maroon">${esc(l.id)}</td>
+            <td class="py-2 pr-3">${esc(l.statusLama)} → <strong>${esc(l.statusBaru)}</strong></td>
+            <td class="py-2 pr-3">${esc(l.namaKurator)}</td>
+            <td class="py-2 text-muted">${esc(l.catatan || '-')}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="5" class="py-6 text-center text-muted">Belum ada log perubahan.</td></tr>`;
+    }
+
+    function renderAdminStats() {
+      const counts = {};
+      adminStats.forEach(s => {
+        const key = s.id + "||" + s.namaUsaha;
+        counts[key] = (counts[key] || 0) + 1;
+      });
+      const ranked = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      const maxVal = ranked.length ? ranked[0][1] : 1;
+
+      document.getElementById("admin-stat-ranking").innerHTML = ranked.length
+        ? ranked.slice(0, 8).map(([key, cnt]) => {
+            const [id, nama] = key.split("||");
+            const pct = Math.max(8, Math.round((cnt / maxVal) * 100));
+            return `<div>
+              <div class="flex justify-between text-xs mb-1"><span class="font-bold text-ink">${esc(nama)} <span class="text-muted font-normal">(${esc(id)})</span></span><span class="font-extrabold text-emeraldBangka">${cnt} klik WA</span></div>
+              <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden"><div class="h-full bg-emeraldBangka rounded-full" style="width:${pct}%"></div></div>
+            </div>`;
+          }).join("")
+        : `<p class="text-xs text-muted">Belum ada klik WhatsApp tercatat.</p>`;
+
+      document.getElementById("admin-stat-body").innerHTML = adminStats.length
+        ? adminStats.map(s => `
+          <tr>
+            <td class="py-2 pr-3 whitespace-nowrap">${esc(s.timestampWib)}</td>
+            <td class="py-2 pr-3 font-bold text-maroon">${esc(s.id)}</td>
+            <td class="py-2 pr-3">${esc(s.namaUsaha)}</td>
+            <td class="py-2"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emeraldBangka font-bold text-[10px]">${esc(s.aksi)}</span></td>
+          </tr>`).join("")
+        : `<tr><td colspan="4" class="py-6 text-center text-muted">Belum ada riwayat klik.</td></tr>`;
+    }
+
+    function exportCSV() {
+      const headers = [
+        "ID_UMKM", "Timestamp_WIB", "NIB", "Nama_Usaha", "Nama_Pemilik",
+        "Kecamatan", "Alamat_Usaha", "Kategori", "Nama_Produk_Utama", "Deskripsi_Singkat",
+        "Kisaran_Harga", "Legalitas_Lanjutan", "No_WhatsApp", "Link_Marketplace",
+        "URL_Foto_Produk", "Kelas_Usaha", "Label_Khusus", "Status_Kurasi",
+        "Catatan_Admin", "Tgl_Verifikasi_WIB", "Lat", "Lng", "Tipe_Titik", "Kapasitas_Pasok"
+      ];
+      const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [headers.map(csvCell).join(",")];
+      adminItems.forEach(x => {
+        const fotoCol = getPhotoList(x).join("|");
+        lines.push([
+          x.id, x.timestampWib, x.nib, x.namaUsaha, x.namaPemilik,
+          x.kecamatan, x.alamatUsaha, x.kategori, x.namaProduk, x.deskripsi,
+          x.kisaranHarga, x.legalitas, x.noWhatsApp, "",
+          fotoCol, x.kelasUsaha, x.labelKhusus, x.statusKurasi,
+          x.catatanAdmin, x.tglVerifikasiWib, x.lat, x.lng, x.tipeTitik, x.kapasitasPasok
+        ].map(csvCell).join(","));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `SiSaji_Data_UMKM_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
+    /* ================= UTILITAS ================= */
+    function statusBadgeClass(s) {
+      if (s === "TAYANG") return "bg-emerald-100 text-emeraldBangka";
+      if (s === "REVISI") return "bg-amber-100 text-amber-900";
+      if (s === "DITOLAK") return "bg-red-100 text-maroon";
+      return "bg-sky-100 text-sky-900";
+    }
+
+    function normalizeWA(raw) {
+      let d = String(raw || "").replace(/\D/g, "");
+      if (d.startsWith("0")) d = "62" + d.slice(1);
+      else if (d.startsWith("8")) d = "62" + d;
+      return d;
+    }
+
+    function nowWibString() {
+      return new Intl.DateTimeFormat("id-ID", {
+        timeZone: "Asia/Jakarta",
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit", second: "2-digit",
+        hour12: false
+      }).format(new Date()).replace(/\./g, ":");
+    }
+
+    function esc(str) {
+      const map = {
+        "&": "\x26amp;",
+        "<": "\x26lt;",
+        ">": "\x26gt;",
+        '"': "\x26quot;",
+        "'": "\x26#39;"
+      };
+      return String(str ?? "").replace(/[&<>"']/g, m => map[m]);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
+    }
+  </script>
+</body>
+</html>
