@@ -667,7 +667,7 @@
           <div class="p-4 rounded-xl bg-cream border border-stone-200 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <label class="text-xs font-bold text-ink">Lokasi di Peta & Privasi Alamat</label>
-              <button type="button" onclick="getGPSLocation()" class="px-3 py-1.5 rounded-lg bg-white border border-sky-300 text-sky-800 text-xs font-bold hover:bg-sky-50">
+              <button id="btn-gps-loc" type="button" onclick="getGPSLocation()" class="px-3 py-1.5 rounded-lg bg-white border border-sky-300 text-sky-800 text-xs font-bold hover:bg-sky-50 disabled:opacity-50 disabled:cursor-wait transition">
                 📍 Gunakan Lokasi GPS Saya
               </button>
             </div>
@@ -1135,6 +1135,14 @@
       "Bakam":        { lat: -1.8850, lng: 105.8950 },
       "Puding Besar": { lat: -2.0120, lng: 105.8750 },
       "Riau Silip":   { lat: -1.7380, lng: 105.9450 }
+    };
+
+    // Batas geografis Kabupaten Bangka (+ margin tipis perbatasan) untuk mencegah deteksi IP luar pulau (mis. Palembang/Jakarta)
+    const BANGKA_BOUNDS = {
+      minLat: -2.35,
+      maxLat: -1.45,
+      minLng: 105.55,
+      maxLng: 106.32
     };
 
     const LS_KEY = "sisaji_demo_db_v2";
@@ -2014,7 +2022,9 @@
           document.getElementById("reg-lat").value = lat;
           document.getElementById("reg-lng").value = lng;
           setRegPin(parseFloat(lat), parseFloat(lng), false);
-          document.getElementById("gps-status").textContent = `Titik dipilih dari peta (${lat}, ${lng}).`;
+          const gpsEl = document.getElementById("gps-status");
+          gpsEl.className = "text-[11px] text-emeraldBangka font-semibold";
+          gpsEl.textContent = `Titik dipilih dari peta (${lat}, ${lng}).`;
         });
       }
       setTimeout(() => regMapInstance.invalidateSize(), 150);
@@ -2159,30 +2169,111 @@
       if (isForm) setTimeout(initOrRefreshRegMap, 150);
     }
 
+    function isCoordInBangka(lat, lng) {
+      return !isNaN(lat) && !isNaN(lng)
+        && lat >= BANGKA_BOUNDS.minLat && lat <= BANGKA_BOUNDS.maxLat
+        && lng >= BANGKA_BOUNDS.minLng && lng <= BANGKA_BOUNDS.maxLng;
+    }
+
+    function formatGpsAccuracy(meters) {
+      const m = Math.round(Number(meters) || 0);
+      if (m >= 1000) return `${(m / 1000).toFixed(1)} km`;
+      return `${m} m`;
+    }
+
     function getGPSLocation() {
       const info = document.getElementById("gps-status");
+      const btn = document.getElementById("btn-gps-loc");
+      const restoreBtn = () => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "📍 Gunakan Lokasi GPS Saya";
+        }
+      };
+
       if (window.location.protocol === "file:") {
-        info.textContent = "Tombol GPS otomatis aktif setelah tayang di GitHub Pages (https://). Selama uji coba di komputer, klik langsung titik lokasi pada peta mini di bawah.";
+        info.className = "text-[11px] text-amber-800 font-semibold";
+        info.textContent = "Tombol GPS otomatis aktif di situs https://. Selama uji coba di komputer, klik langsung titik lokasi pada peta mini di bawah.";
         showToast("GPS diblokir browser di file lokal. Gunakan peta mini.");
         return;
       }
       if (!navigator.geolocation) {
-        info.textContent = "Browser ini tidak mendukung GPS.";
+        info.className = "text-[11px] text-maroon font-semibold";
+        info.textContent = "Browser ini tidak mendukung GPS. Silakan klik titik lokasi di peta mini.";
         return;
       }
-      info.textContent = "Mengambil koordinat GPS...";
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Mengambil GPS...";
+      }
+      info.className = "text-[11px] text-muted";
+      info.textContent = "Mengambil sinyal GPS presisi tinggi (hingga 12 detik)...";
+
       navigator.geolocation.getCurrentPosition(
         pos => {
-          const lat = pos.coords.latitude.toFixed(6);
-          const lng = pos.coords.longitude.toFixed(6);
+          restoreBtn();
+          const latNum = pos.coords.latitude;
+          const lngNum = pos.coords.longitude;
+          const acc = Number(pos.coords.accuracy) || 0;
+          const accText = acc > 0 ? `±${formatGpsAccuracy(acc)}` : "tidak diketahui";
+
+          // 1. Tolak otomatis jika lokasi di luar wilayah Kabupaten Bangka (misal deteksi IP ISP di Palembang/Jakarta)
+          if (!isCoordInBangka(latNum, lngNum)) {
+            info.className = "text-[11px] text-maroon font-semibold";
+            info.textContent = `Lokasi terdeteksi (${latNum.toFixed(4)}, ${lngNum.toFixed(4)}) berada di luar wilayah Kabupaten Bangka — biasanya terjadi pada laptop/PC karena memakai perkiraan IP WiFi/ISP. Silakan klik langsung titik lokasi pada peta mini atau tempel koordinat dari Google Maps.`;
+            showToast("Lokasi terbaca di luar Kab. Bangka (perkiraan IP). Pilih titik di peta mini.");
+            const curLat = document.getElementById("reg-lat").value.trim();
+            const curLng = document.getElementById("reg-lng").value.trim();
+            if (!curLat || !curLng) onKecamatanChange();
+            return;
+          }
+
+          // 2. Tolak otomatis jika akurasi terlalu kasar (> 2,5 km), ciri khas lokasi jaringan WiFi/PC bukan GPS
+          if (acc > 2500) {
+            info.className = "text-[11px] text-amber-800 font-semibold";
+            info.textContent = `Akurasi lokasi terlalu kasar (${accText}) sehingga titik bisa meleset jauh. Untuk hasil presisi, buka lewat HP dengan GPS aktif atau klik langsung titik usaha pada peta mini.`;
+            showToast(`Akurasi terlalu kasar (${accText}). Pilih titik langsung di peta mini.`);
+            return;
+          }
+
+          const lat = latNum.toFixed(6);
+          const lng = lngNum.toFixed(6);
           document.getElementById("reg-lat").value = lat;
           document.getElementById("reg-lng").value = lng;
-          setRegPin(parseFloat(lat), parseFloat(lng), true);
-          info.textContent = "Koordinat GPS berhasil diisi otomatis.";
+          setRegPin(latNum, lngNum, true);
+          if (regMapInstance && acc <= 200) {
+            regMapInstance.setView([latNum, lngNum], 16);
+          }
+
+          if (acc > 200) {
+            info.className = "text-[11px] text-amber-800 font-semibold";
+            info.textContent = `Koordinat terisi dengan akurasi sedang (${accText}). Mohon periksa pin pada peta mini dan klik titik tepat bila masih bergeser.`;
+            showToast(`GPS terisi (${accText}). Periksa kembali posisi pin di peta mini.`);
+          } else {
+            info.className = "text-[11px] text-emeraldBangka font-semibold";
+            info.textContent = `Koordinat GPS presisi berhasil diisi (${lat}, ${lng} • akurasi ${accText}).`;
+            showToast("Koordinat GPS presisi berhasil diisi.");
+          }
         },
-        () => {
-          info.textContent = "Gagal membaca GPS. Pastikan izin lokasi browser aktif, atau klik titik lokasi langsung di peta mini.";
-          onKecamatanChange();
+        err => {
+          restoreBtn();
+          info.className = "text-[11px] text-amber-800 font-semibold";
+          if (err && err.code === 1) {
+            info.textContent = "Izin lokasi ditolak browser. Aktifkan izin lokasi di pengaturan browser, atau klik langsung titik lokasi di peta mini.";
+          } else if (err && err.code === 3) {
+            info.textContent = "Waktu pencarian sinyal GPS habis. Coba di dekat jendela/luar ruangan, atau klik titik lokasi langsung di peta mini.";
+          } else {
+            info.textContent = "Gagal membaca GPS. Silakan klik titik lokasi langsung di peta mini atau tempel koordinat Google Maps.";
+          }
+          const curLat = document.getElementById("reg-lat").value.trim();
+          const curLng = document.getElementById("reg-lng").value.trim();
+          if (!curLat || !curLng) onKecamatanChange();
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 0
         }
       );
     }
@@ -2432,6 +2523,17 @@
       const tipeTitik = document.querySelector('input[name="reg-tipe-titik"]:checked').value;
       const kec = document.getElementById("reg-kecamatan").value;
       const defCoord = KECAMATAN_COORDS[kec] || { lat: -1.88, lng: 106.00 };
+      const rawLat = document.getElementById("reg-lat").value.trim().replace(",", ".");
+      const rawLng = document.getElementById("reg-lng").value.trim().replace(",", ".");
+      const finalLat = rawLat !== "" ? parseFloat(rawLat) : defCoord.lat;
+      const finalLng = rawLng !== "" ? parseFloat(rawLng) : defCoord.lng;
+
+      if ((rawLat !== "" || rawLng !== "") && !isCoordInBangka(finalLat, finalLng)) {
+        const gpsEl = document.getElementById("gps-status");
+        gpsEl.className = "text-[11px] text-maroon font-semibold";
+        gpsEl.textContent = "Koordinat berada di luar wilayah Kabupaten Bangka. Pastikan Latitude (-1.8...) dan Longitude (106.1...) tidak tertukar, atau klik titik pada peta mini.";
+        return showToast("Koordinat di luar Kab. Bangka. Periksa Latitude/Longitude.");
+      }
 
       const commonFields = {
         nib,
@@ -2447,8 +2549,8 @@
         legalitas: legalArr.length ? legalArr.join(", ") : "Belum Ada",
         kapasitasPasok: document.getElementById("reg-kapasitas").value.trim(),
         tipeTitik,
-        lat: document.getElementById("reg-lat").value.trim() || defCoord.lat,
-        lng: document.getElementById("reg-lng").value.trim() || defCoord.lng
+        lat: !isNaN(finalLat) ? finalLat : defCoord.lat,
+        lng: !isNaN(finalLng) ? finalLng : defCoord.lng
       };
 
       const payload = isRevision
@@ -2578,6 +2680,7 @@
 
       document.getElementById("form-daftar-umkm").reset();
       [0, 1, 2].forEach(clearPhotoSlot);
+      document.getElementById("gps-status").className = "text-[11px] text-muted";
       document.getElementById("gps-status").textContent = "";
       document.getElementById("desc-counter").textContent = "0/200";
       if (regMarker && regMapInstance) {
